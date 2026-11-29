@@ -461,13 +461,14 @@ section.collapsed > :not(.sh){display:none !important}
           <option value="2160">4K</option>
           <option value="0">Original size</option>
         </select>
-        <p class="note">Export plays the clip in real time while recording, so a 1-minute clip takes about a minute. Keep this tab open and in front until it finishes.</p>
+        <p class="note">Export runs through the clip as fast as this device can, usually quicker than real time, and keeps the sound. In browsers without fast export it records in real time instead: keep the tab open and in front until it finishes.</p>
       </section>
     </aside>
   </div>
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>29 Nov 2026 · Fast export</b> (Export). Video export no longer plays the clip in real time: each frame is decoded, run through the same effects and encoded by the device's own video encoder, so most clips export faster than they play and the page doesn't have to stay in front. The sound is kept: copied untouched, or, with sound effects on, run through the same effects offline. Clips filmed sideways come out upright, and on phones exports are capped at 1080p. Browsers without WebCodecs still record in real time. Built on the Mediabunny library (MPL-2.0).</li>
       <li><b>26 Nov 2026 · Tracking loss varies from one loss to the next</b>. The reference is now a template that each loss varies, so no two look alike. Each loss is either a full breakdown (1.2 to 3 seconds) or a partial hiccup (0.4 to 1.2 seconds, milder); partial ones are the more common at low settings, as on real tapes, and the setting raises both how often losses happen and how likely they are to go all the way. Each loss picks which stages it goes through: a partial one might be only the top bar and some tearing, or a roll with no black and white; a full one usually has them all, sometimes without the snow or the rainbow. How long each stage lasts shifts from loss to loss. The roll is usually upwards but sometimes down, by a different amount each time, and the picture comes back off-centre in a different direction (usually low and to the right). The tint is usually magenta, as on the reference, but sometimes green or blue, since the wrong colour depends on how far out the colour timing is; the snow takes the same tint.</li>
       <li><b>26 Nov 2026 · Tracking loss, second reference</b>. A second clip of a tracking loss from the same tape showed the same overall order and about the same length, with four details the first version missed. It <b>starts at the top</b>: a noise bar appears there and pushes the picture down beneath it before the roll begins. The <b>dark stage</b> is much darker and flatter, with some bands lost to black. In <b>black and white</b> the brightness pumps from frame to frame. And as the colour circuit tries to lock, there is a frame or two of <b>coarse rainbow swirls</b> over the picture (the colour signal decoded at the wrong phase), after which colour <b>fades back in</b> over a few tenths of a second instead of snapping back; this replaces the coloured blocks along the top. The snow stage is also a little shorter and lets more of the picture through. Source: the second reference clip you sent.</li>
       <li><b>26 Nov 2026 · Dropout lines softened and varied</b>. Judged against a frame you rendered: the lines looked drawn on, like hairline scratches on film, all the same thickness and brightness. On a real tape the dropout happens before playback, so the VCR and TV soften the lines along with the picture. They are now added as the picture is read, before every playback and display effect, so Line smear, Softness, Edge halo, fringing and the rest treat them like any other detail: soft edges, a little glow and a dark rim, and faint ones barely showing against black. Each line now also differs in thickness (a hairline to a full TV line), brightness (faint grey to white), length (a short tick to nearly the full width) and whether it is broken into dashes. They no longer show in hold-to-compare or the left of the Split divider, which show the plain picture.</li>
@@ -2185,24 +2186,27 @@ section.collapsed > :not(.sh){display:none !important}
       else { perfScale = 0.67; setCanvasSize(); status('Preview is now smaller for smoother playback. Exports and saved images stay full size.'); }
     }
   }
+  // fast export: the frame to draw, its time in the clip and the clock to use; while set, the screen loop stands still
+  let vf = null, wcBusy = false;
   function frame(){
     // schedule the next frame first, so an error or a WebGL reset can never stop the picture updating for good
     requestAnimationFrame(frame);
-    if (glLost || gl.isContextLost()) return;
+    if (glLost || gl.isContextLost() || wcBusy) return;
     try { perfCheck(performance.now()); } catch (e) {}
     try { draw(); } catch (e) {}
   }
   function draw(){
-    const now = performance.now();
+    const now = vf ? vf.now : performance.now();
     let source, changed;
     if (hasVideo) {
-      if (video.readyState >= 2) {
-        source = video;
-        changed = video.currentTime !== lastSrcTime; lastSrcTime = video.currentTime;
+      if (vf || video.readyState >= 2) {
+        source = vf ? vf.src : video;
+        const ct = vf ? vf.t : video.currentTime;
+        changed = ct !== lastSrcTime; lastSrcTime = ct;
         // frame judder: film runs at 24 frames a second, the camcorder at 25 or 30, so some frames are held
         // longer than others and pans stutter; stronger settings drop towards 12 fps
         if (changed && P.judder > 0 && !showOrig && !accFresh) {
-          const fi = Math.floor(video.currentTime * (24 - P.judder * 12));
+          const fi = Math.floor(ct * (24 - P.judder * 12));
           if (fi === lastJud) changed = false; else lastJud = fi;
         }
       } else { source = null; changed = false; } // seeking or buffering: keep showing the last frame, never a blank screen
@@ -2235,7 +2239,7 @@ section.collapsed > :not(.sh){display:none !important}
       // share of a phone's graphics memory; scale it to the output size first (sharpness is unchanged, as the
       // output is no bigger than this).
       let up = source;
-      const cr = source && source !== tp ? cropRect() : null;
+      const cr = source && source !== tp && !vf ? cropRect() : null; // fast export frames arrive already cropped and sized
       if (cr) {
         // crop: only the kept part goes to the graphics card, drawn at the output size
         if (dsc.width !== canvas.width || dsc.height !== canvas.height) { dsc.width = canvas.width; dsc.height = canvas.height; }
@@ -2265,7 +2269,7 @@ section.collapsed > :not(.sh){display:none !important}
       accCur = 1 - accCur; accFresh = false;
     }
     if (P.osd > 0) {
-      const tt = hasVideo ? video.currentTime : (now - t0) / 1000, d = new Date();
+      const tt = hasVideo ? (vf ? vf.t : video.currentTime) : (now - t0) / 1000, d = new Date();
       const key = canvas.width + 'x' + canvas.height + '|' + Math.floor(tt) + '|' + d.getMinutes();
       if (key !== osdKey) {
         osdKey = key; drawOSD(tt, d);
@@ -2289,7 +2293,7 @@ section.collapsed > :not(.sh){display:none !important}
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, otex); gl.uniform1i(U.osdTex, 2);
     gl.uniform2f(U.res, canvas.width, canvas.height);
     gl.uniform1f(U.time, (now - t0) / 1000);
-    gl.uniform1f(U.vt, hasVideo ? video.currentTime : 100); // clip time, for the worn start of a tape (photos: none)
+    gl.uniform1f(U.vt, hasVideo ? (vf ? vf.t : video.currentTime) : 100); // clip time, for the worn start of a tape (photos: none)
     UN.forEach(k => gl.uniform1f(U[k], P[k]));
     gl.uniform1f(U.orig, showOrig ? 1 : 0);
     gl.uniform1f(U.splitX, splitOn && !recording && !exporting ? splitPos : -1);
@@ -2303,7 +2307,7 @@ section.collapsed > :not(.sh){display:none !important}
   requestAnimationFrame(frame);
 
   // ---------- Loading ----------
-  let fileName = 'video', objURL = null;
+  let fileName = 'video', objURL = null, srcFile = null;
   function loadFile(f){
     if (!f || recording) return;
     if (f.type.startsWith('image')) { loadImage(f); return; }
@@ -2311,7 +2315,7 @@ section.collapsed > :not(.sh){display:none !important}
     imgSrc = null; $('exportLbl').textContent = 'Export';
     recov = 0; resumeAt = null; lastGood = 0;
     if (objURL) URL.revokeObjectURL(objURL);
-    objURL = URL.createObjectURL(f);
+    objURL = URL.createObjectURL(f); srcFile = f;
     fileName = f.name.replace(/\.[^.]+$/, '') || 'video';
     video.src = objURL; video.load();
     status('Loading…');
@@ -2459,9 +2463,45 @@ section.collapsed > :not(.sh){display:none !important}
   // The clip's sound runs through a small chain that matches the look, heard while playing and recorded into exports:
   // tape (wow and flutter, hiss, muffled highs), cinema room (boomy, echoey, muffled camcorder microphone),
   // projector (whirr, crackle, the narrow band of an optical soundtrack) and tube (line whine and mains hum).
-  let actx = null, audioDest = null, gainOut = null, AU = null, audioKey = '';
+  let actx = null, audioDest = null, gainOut = null, AU = null, audioKey = '', fxPlay = false;
   function noiseBuf(sec, fill){ const n = Math.floor(actx.sampleRate * sec), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); fill(d, actx.sampleRate); return b; }
   function loopSrc(buf){ const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; }
+  // the sound effects chain, fed from srcNode, built in the current audio context (actx; fast export swaps in an offline one)
+  function buildChain(srcNode){
+    const A = {};
+    // wow and flutter: a short delay whose length wobbles slowly (wow) and quickly (flutter)
+    A.delay = actx.createDelay(0.05); A.delay.delayTime.value = 0.01;
+    A.wow = actx.createOscillator(); A.wow.frequency.value = 0.6; A.wowG = actx.createGain(); A.wowG.gain.value = 0;
+    A.flt = actx.createOscillator(); A.flt.frequency.value = 7.5; A.fltG = actx.createGain(); A.fltG.gain.value = 0;
+    A.wow.connect(A.wowG).connect(A.delay.delayTime); A.flt.connect(A.fltG).connect(A.delay.delayTime); A.wow.start(); A.flt.start();
+    A.hp = actx.createBiquadFilter(); A.hp.type = 'highpass'; A.hp.frequency.value = 10;
+    A.lp = actx.createBiquadFilter(); A.lp.type = 'lowpass'; A.lp.frequency.value = 20000;
+    A.boom = actx.createBiquadFilter(); A.boom.type = 'peaking'; A.boom.frequency.value = 180; A.boom.Q.value = 0.8; A.boom.gain.value = 0;
+    A.dry = actx.createGain(); A.wet = actx.createGain(); A.wet.gain.value = 0;
+    A.verb = actx.createConvolver();
+    A.verb.buffer = (() => { const n = Math.floor(actx.sampleRate * 1.4), b = actx.createBuffer(2, n, actx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } return b; })();
+    A.bus = actx.createGain();
+    srcNode.connect(A.delay); A.delay.connect(A.hp); A.hp.connect(A.boom); A.boom.connect(A.lp);
+    A.lp.connect(A.dry); A.dry.connect(A.bus); A.lp.connect(A.verb); A.verb.connect(A.wet); A.wet.connect(A.bus);
+    // added sounds, silenced while the clip is paused
+    A.noiseBus = actx.createGain(); A.noiseBus.gain.value = 0; A.noiseBus.connect(A.bus);
+    A.hiss = loopSrc(noiseBuf(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }));
+    A.hissF = actx.createBiquadFilter(); A.hissF.type = 'highpass'; A.hissF.frequency.value = 3500; A.hissG = actx.createGain(); A.hissG.gain.value = 0;
+    A.hiss.connect(A.hissF).connect(A.hissG).connect(A.noiseBus);
+    // projector: a soft mechanical patter at 24 frames a second over a low rumble, plus random dust crackle
+    A.proj = loopSrc(noiseBuf(1, (d, sr) => { let r = 0; for (let i = 0; i < d.length; i++) { const ph = (i / sr * 24) % 1; r = r * 0.995 + (Math.random() * 2 - 1) * 0.005; d[i] = (Math.random() * 2 - 1) * Math.exp(-ph * 30) * 0.6 + r * 6; } }));
+    A.projF = actx.createBiquadFilter(); A.projF.type = 'lowpass'; A.projF.frequency.value = 1800; A.projG = actx.createGain(); A.projG.gain.value = 0;
+    A.proj.connect(A.projF).connect(A.projG).connect(A.noiseBus);
+    A.crk = loopSrc(noiseBuf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() < 0.0006 ? (Math.random() * 2 - 1) : 0; }));
+    A.crkG = actx.createGain(); A.crkG.gain.value = 0; A.crk.connect(A.crkG).connect(A.noiseBus);
+    // tube: the line-scan whine (15.6 kHz) and mains hum (50 Hz and its harmonics)
+    A.whine = actx.createOscillator(); A.whine.frequency.value = 15625; A.whineG = actx.createGain(); A.whineG.gain.value = 0;
+    A.whine.connect(A.whineG).connect(A.noiseBus); A.whine.start();
+    A.hum = actx.createOscillator(); A.hum.type = 'sawtooth'; A.hum.frequency.value = 50; A.humF = actx.createBiquadFilter(); A.humF.type = 'lowpass'; A.humF.frequency.value = 400;
+    A.humG = actx.createGain(); A.humG.gain.value = 0; A.hum.connect(A.humF).connect(A.humG).connect(A.noiseBus); A.hum.start();
+    return A;
+  }
   function ensureAudio(){
     if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
     try {
@@ -2469,38 +2509,7 @@ section.collapsed > :not(.sh){display:none !important}
       const srcNode = actx.createMediaElementSource(video);
       audioDest = actx.createMediaStreamDestination();
       gainOut = actx.createGain();
-      const A = AU = {};
-      // wow and flutter: a short delay whose length wobbles slowly (wow) and quickly (flutter)
-      A.delay = actx.createDelay(0.05); A.delay.delayTime.value = 0.01;
-      A.wow = actx.createOscillator(); A.wow.frequency.value = 0.6; A.wowG = actx.createGain(); A.wowG.gain.value = 0;
-      A.flt = actx.createOscillator(); A.flt.frequency.value = 7.5; A.fltG = actx.createGain(); A.fltG.gain.value = 0;
-      A.wow.connect(A.wowG).connect(A.delay.delayTime); A.flt.connect(A.fltG).connect(A.delay.delayTime); A.wow.start(); A.flt.start();
-      A.hp = actx.createBiquadFilter(); A.hp.type = 'highpass'; A.hp.frequency.value = 10;
-      A.lp = actx.createBiquadFilter(); A.lp.type = 'lowpass'; A.lp.frequency.value = 20000;
-      A.boom = actx.createBiquadFilter(); A.boom.type = 'peaking'; A.boom.frequency.value = 180; A.boom.Q.value = 0.8; A.boom.gain.value = 0;
-      A.dry = actx.createGain(); A.wet = actx.createGain(); A.wet.gain.value = 0;
-      A.verb = actx.createConvolver();
-      A.verb.buffer = (() => { const n = Math.floor(actx.sampleRate * 1.4), b = actx.createBuffer(2, n, actx.sampleRate);
-        for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } return b; })();
-      A.bus = actx.createGain();
-      srcNode.connect(A.delay); A.delay.connect(A.hp); A.hp.connect(A.boom); A.boom.connect(A.lp);
-      A.lp.connect(A.dry); A.dry.connect(A.bus); A.lp.connect(A.verb); A.verb.connect(A.wet); A.wet.connect(A.bus);
-      // added sounds, silenced while the clip is paused
-      A.noiseBus = actx.createGain(); A.noiseBus.gain.value = 0; A.noiseBus.connect(A.bus);
-      A.hiss = loopSrc(noiseBuf(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }));
-      A.hissF = actx.createBiquadFilter(); A.hissF.type = 'highpass'; A.hissF.frequency.value = 3500; A.hissG = actx.createGain(); A.hissG.gain.value = 0;
-      A.hiss.connect(A.hissF).connect(A.hissG).connect(A.noiseBus);
-      // projector: a soft mechanical patter at 24 frames a second over a low rumble, plus random dust crackle
-      A.proj = loopSrc(noiseBuf(1, (d, sr) => { let r = 0; for (let i = 0; i < d.length; i++) { const ph = (i / sr * 24) % 1; r = r * 0.995 + (Math.random() * 2 - 1) * 0.005; d[i] = (Math.random() * 2 - 1) * Math.exp(-ph * 30) * 0.6 + r * 6; } }));
-      A.projF = actx.createBiquadFilter(); A.projF.type = 'lowpass'; A.projF.frequency.value = 1800; A.projG = actx.createGain(); A.projG.gain.value = 0;
-      A.proj.connect(A.projF).connect(A.projG).connect(A.noiseBus);
-      A.crk = loopSrc(noiseBuf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() < 0.0006 ? (Math.random() * 2 - 1) : 0; }));
-      A.crkG = actx.createGain(); A.crkG.gain.value = 0; A.crk.connect(A.crkG).connect(A.noiseBus);
-      // tube: the line-scan whine (15.6 kHz) and mains hum (50 Hz and its harmonics)
-      A.whine = actx.createOscillator(); A.whine.frequency.value = 15625; A.whineG = actx.createGain(); A.whineG.gain.value = 0;
-      A.whine.connect(A.whineG).connect(A.noiseBus); A.whine.start();
-      A.hum = actx.createOscillator(); A.hum.type = 'sawtooth'; A.hum.frequency.value = 50; A.humF = actx.createBiquadFilter(); A.humF.type = 'lowpass'; A.humF.frequency.value = 400;
-      A.humG = actx.createGain(); A.humG.gain.value = 0; A.hum.connect(A.humF).connect(A.humG).connect(A.noiseBus); A.hum.start();
+      const A = AU = buildChain(srcNode);
       A.bus.connect(audioDest); A.bus.connect(gainOut); gainOut.connect(actx.destination);
       gainOut.gain.value = muted ? 0 : 1;
       audioKey = ''; updateAudio();
@@ -2508,7 +2517,7 @@ section.collapsed > :not(.sh){display:none !important}
   }
   function updateAudio(){
     if (!AU) return;
-    const tp = P.sTape || 0, rm = P.sRoom || 0, fm = P.sFilm || 0, tb = P.sTube || 0, play = hasVideo && !video.paused ? 1 : 0;
+    const tp = P.sTape || 0, rm = P.sRoom || 0, fm = P.sFilm || 0, tb = P.sTube || 0, play = fxPlay || (hasVideo && !video.paused) ? 1 : 0;
     const key = [tp, rm, fm, tb, play, showOrig].join('|');
     if (key === audioKey) return; audioKey = key;
     const A = AU, t = actx.currentTime, set = (prm, v) => { try { prm.setTargetAtTime(v, t, 0.05); } catch (e) { prm.value = v; } };
@@ -2748,9 +2757,165 @@ section.collapsed > :not(.sh){display:none !important}
     $('saveNote').textContent = `${files.length} images · ZIP · ${(resultBlob.size / 1048576).toFixed(1)} MB`;
     status('Done. The first photo is shown; Save gives you all of them in one ZIP.');
   }
+  // ---------- Fast export (WebCodecs, through Mediabunny) ----------
+  // Decodes the clip, runs every frame through the same picture pipeline at the chosen frame rate, and encodes it
+  // with the device's own (usually hardware) encoder: faster than real time on most devices, and the page doesn't
+  // need to stay in front. The sound is copied as it is, or, with sound effects on, run through the same effects
+  // chain offline. Clips filmed sideways come out upright; HDR clips are converted to normal range by the browser;
+  // phones cap the output at 1080p. Browsers without WebCodecs, and files it can't read, use the real-time recorder.
+  const MB_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/dist/bundles/mediabunny.min.mjs';
+  let MB = null, wcConv = null, wcCancelled = false;
+  // sound effects, rendered offline in 10-second pieces (each with 1.5 s run-in so filters and reverb carry over)
+  function audioFx(track, a, b){
+    const SR = 48000, SEG = 10, PRE = 1.5, XF = 0.05, s0 = Math.max(0, a - PRE);
+    const it = new MB.AudioSampleSink(track).samples(s0, b);
+    let inL = new Float32Array(0), inR = inL, inT = s0, inRate = 0, inDone = false;
+    let outL = new Float32Array(0), outR = outL, outT = a, nextSeg = a, firstTs = null, tailL = null, tailR = null;
+    const cat = (x, y) => { const z = new Float32Array(x.length + y.length); z.set(x); z.set(y, x.length); return z; };
+    async function pull(until){
+      while (!inDone && (!inRate || inT + inL.length / inRate < until)) {
+        const r = await it.next();
+        if (r.done) { inDone = true; break; }
+        const s = r.value, n = s.numberOfFrames, ch = s.numberOfChannels;
+        if (!inRate) { inRate = s.sampleRate; inT = Math.max(s0, s.timestamp); }
+        const L = new Float32Array(n), R = new Float32Array(n);
+        s.copyTo(L, {planeIndex: 0, format: 'f32-planar'});
+        if (ch > 1) s.copyTo(R, {planeIndex: 1, format: 'f32-planar'}); else R.set(L);
+        s.close();
+        inL = cat(inL, L); inR = cat(inR, R);
+      }
+    }
+    async function renderNext(){
+      const segS = nextSeg, segE = Math.min(b, segS + SEG);
+      nextSeg = segE;
+      if (segE <= segS) { const z = new Float32Array(SR); outL = cat(outL, z); outR = cat(outR, z); return; }
+      // each piece runs on 50 ms past its end, cross-faded into the next, so the seams don't click
+      const segX = Math.min(b, segE + XF);
+      await pull(segX);
+      const from = Math.max(inT, segS - PRE), len = Math.ceil((segX - from) * SR);
+      const off = new OfflineAudioContext(2, Math.max(1, len), SR);
+      if (inRate) {
+        const i0 = Math.max(0, Math.round((from - inT) * inRate)), i1 = Math.min(inL.length, Math.round((segE - inT) * inRate));
+        if (i1 > i0) {
+          const buf = off.createBuffer(2, i1 - i0, inRate);
+          buf.copyToChannel(inL.subarray(i0, i1), 0); buf.copyToChannel(inR.subarray(i0, i1), 1);
+          const keep = [actx, AU, audioKey];
+          try {
+            actx = off;
+            const node = off.createBufferSource(); node.buffer = buf;
+            AU = buildChain(node); AU.bus.connect(off.destination);
+            fxPlay = true; audioKey = ''; updateAudio(); node.start(0);
+          } finally { [actx, AU, audioKey] = keep; fxPlay = false; }
+        }
+      }
+      const res = await off.startRendering(), skip = Math.round((segS - from) * SR), main = Math.round((segE - segS) * SR);
+      const L = res.getChannelData(0).slice(skip), R = res.getChannelData(1).slice(skip);
+      if (tailL) for (let i = 0, n = Math.min(tailL.length, main); i < n; i++) { const w = i / n; L[i] = L[i] * w + tailL[i] * (1 - w); R[i] = R[i] * w + tailR[i] * (1 - w); }
+      tailL = L.slice(main); tailR = R.slice(main); if (!tailL.length) tailL = tailR = null;
+      outL = cat(outL, L.subarray(0, main)); outR = cat(outR, R.subarray(0, main));
+      // drop input that no later piece needs
+      if (inRate) { const k = Math.max(0, Math.floor((segE - PRE - inT) * inRate)); inL = inL.subarray(k); inR = inR.subarray(k); inT += k / inRate; }
+    }
+    return {
+      async process(s){
+        if (firstTs === null) firstTs = s.timestamp;
+        const t = a + (s.timestamp - firstTs), n = s.numberOfFrames;
+        let i = Math.max(0, Math.round((t - outT) * SR));
+        while (outL.length < i + n) await renderNext();
+        const data = new Float32Array(n * 2);
+        data.set(outL.subarray(i, i + n)); data.set(outR.subarray(i, i + n), n);
+        // forget what has been handed out
+        const used = Math.max(0, i - SR); if (used) { outL = outL.subarray(used); outR = outR.subarray(used); outT += used / SR; }
+        return new MB.AudioSample({data, format: 'f32-planar', numberOfChannels: 2, sampleRate: SR, timestamp: s.timestamp});
+      },
+      close(){ try { it.return(); } catch (e) {} },
+    };
+  }
+  async function wcExport(){
+    if (!srcFile || !window.VideoEncoder || !window.VideoDecoder || !window.VideoFrame || !window.OfflineAudioContext) return false;
+    try { MB = MB || await import(MB_URL); } catch (e) { return false; }
+    const fps = +$('fpsSel').value || 30, end = trimB === null ? video.duration : trimB;
+    let input = null, fx = null, started = false;
+    const restore = () => {
+      wcBusy = false; vf = null; recording = false; exporting = false; fullRes = false; wcConv = null;
+      if (fx) fx.close(); if (input) try { input.dispose(); } catch (e) {}
+      setCanvasSize(); accFresh = true; lastSrcTime = -1; setBusy(false); showTrim();
+    };
+    video.pause();
+    recording = true; exporting = true; fullRes = true; setCanvasSize();
+    // phones: 1080p at most, so every effect still fits in the graphics memory
+    if (matchMedia('(pointer: coarse)').matches && Math.min(canvas.width, canvas.height) > 1080) {
+      const k = 1080 / Math.min(canvas.width, canvas.height);
+      canvas.width = Math.round(canvas.width * k / 2) * 2; canvas.height = Math.round(canvas.height * k / 2) * 2;
+      sizeAcc(canvas.width, canvas.height); gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    const W = canvas.width, H = canvas.height;
+    try {
+      input = new MB.Input({source: new MB.BlobSource(srcFile), formats: MB.ALL_FORMATS});
+      const vt = await input.getPrimaryVideoTrack();
+      if (!vt || !(await vt.canDecode())) { restore(); return false; }
+      const bitrate = Math.round(Math.min(20e6, Math.max(3e6, W * H * fps * 0.13)));
+      const vcodec = await MB.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], {width: W, height: H, bitrate});
+      if (!vcodec) { restore(); return false; }
+      const at = await input.getPrimaryAudioTrack();
+      const fxOn = (P.sTape || 0) + (P.sRoom || 0) + (P.sFilm || 0) + (P.sTube || 0) > 0;
+      let audio = {discard: true};
+      if (at && await at.canDecode()) {
+        if (fxOn) {
+          const acodec = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], {numberOfChannels: 2, sampleRate: 48000, bitrate: 160000});
+          if (acodec) { fx = audioFx(at, trimA, end); audio = {codec: acodec, bitrate: 160000, numberOfChannels: 2, sampleRate: 48000, forceTranscode: true, process: s => fx.process(s)}; }
+        } else audio = {};  // copied as it is when the container allows, re-encoded otherwise
+      }
+      const cr = cropRect();
+      const target = new MB.BufferTarget();
+      const output = new MB.Output({format: new MB.Mp4OutputFormat({fastStart: 'in-memory'}), target});
+      const base = performance.now();
+      let firstTs = null;
+      const process = sample => {
+        if (firstTs === null) firstTs = sample.timestamp;
+        const t = trimA + (sample.timestamp - firstTs);
+        const frame = sample.toVideoFrame();
+        try { vf = {src: frame, t, now: base + (t - trimA) * 1000}; draw(); }
+        finally { vf = null; frame.close(); }
+        return new MB.VideoSample(canvas, {timestamp: sample.timestamp, duration: sample.duration});
+      };
+      const conv = wcConv = await MB.Conversion.init({
+        input, output, tracks: 'primary', showWarnings: false,
+        trim: {start: trimA, end},
+        video: {codec: vcodec, bitrate, frameRate: fps, width: W, height: H, fit: 'fill',
+          crop: cr ? {left: Math.round(cr.x), top: Math.round(cr.y), width: Math.round(cr.w), height: Math.round(cr.h)} : undefined,
+          allowTransformationMetadata: false, forceTranscode: true, keyFrameInterval: 2,
+          process, processedWidth: W, processedHeight: H},
+        audio,
+      });
+      if (!conv.isValid) { restore(); return false; }
+      wcCancelled = false; wcBusy = true; accFresh = true; primeAvg = true; lastSrcTime = -1; started = true;
+      setBusy(true); $('result').style.display = 'none';
+      status('Exporting…');
+      conv.onProgress = p => { $('bar').firstElementChild.style.width = (p * 100) + '%'; status(`Exporting… ${Math.round(p * 100)}%`); };
+      const tStart = performance.now();
+      await conv.execute();
+      resultBlob = new Blob([target.buffer], {type: 'video/mp4'}); resultExt = 'mp4';
+      restore();
+      const rv = $('resultVid'); if (rv.src) URL.revokeObjectURL(rv.src);
+      rv.src = URL.createObjectURL(resultBlob);
+      rv.style.display = 'block'; $('resultImg').style.display = 'none';
+      $('result').style.display = 'block'; openExport(); $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+      $('saveNote').textContent = `${(resultBlob.size / 1048576).toFixed(1)} MB · MP4 · ${W}×${H}`;
+      status(`Done in ${Math.max(1, Math.round((performance.now() - tStart) / 1000))} s. Preview below, then save.`);
+      return true;
+    } catch (e) {
+      const cancelled = wcCancelled || (MB && e instanceof MB.ConversionCanceledError);
+      restore();
+      if (cancelled) { status('Export cancelled.'); return true; }
+      if (started) status('Fast export stopped (' + (e && e.message || e) + '). Recording in real time instead…');
+      return false;
+    }
+  }
   $('export').onclick = async () => {
     if (!hasVideo && imgSrc) { if (batch && batch.length > 1) saveBatch(); else saveStill(); return; }
     if (!hasVideo || recording) return;
+    if (await wcExport()) return;
     if (!canvas.captureStream || !window.MediaRecorder) { status('This browser cannot record from a canvas. Try Chrome, Edge, Firefox or Safari 15+.'); return; }
     const [mime, ext] = pickMime();
     if (!mime) { status('No supported recording format in this browser.'); return; }
@@ -2792,7 +2957,7 @@ section.collapsed > :not(.sh){display:none !important}
     video.play().catch(err => { status('Playback was blocked: ' + err.message); recorder.stop(); });
   };
   video.addEventListener('ended', () => { if (recording && recorder && recorder.state !== 'inactive') recorder.stop(); });
-  $('cancel').onclick = () => { if (recording) { cancelled = true; video.pause(); recorder.stop(); } };
+  $('cancel').onclick = () => { if (wcConv) { wcCancelled = true; wcConv.cancel(); return; } if (recording) { cancelled = true; video.pause(); recorder.stop(); } };
   function setBusy(b){
     ['export','play','seek','tIn','tOut','tClr','cropZm','cropZp','cropZ0','cropCtr','cropAdj'].forEach(id => $(id).disabled = b);
     $('fpsSel').disabled = b;
