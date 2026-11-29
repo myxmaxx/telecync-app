@@ -2553,7 +2553,7 @@ section.collapsed > :not(.sh){display:none !important}
     if (!seeking) $('seek').value = video.currentTime / video.duration * 1000;
     $('seek').style.setProperty('--p', (video.currentTime / video.duration * 100) + '%');
     $('time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
-    if (recording) {
+    if (recording && !wcBusy) { // fast export moves the bar itself
       const a = trimA, b = trimB === null ? video.duration : trimB;
       $('bar').firstElementChild.style.width = Math.min(100, Math.max(0, (video.currentTime - a) / Math.max(0.01, b - a) * 100)) + '%';
       if (trimB !== null && video.currentTime >= trimB && recorder && recorder.state !== 'inactive') { video.pause(); recorder.stop(); }
@@ -2892,7 +2892,7 @@ section.collapsed > :not(.sh){display:none !important}
       wcCancelled = false; wcBusy = true; accFresh = true; primeAvg = true; lastSrcTime = -1; started = true;
       setBusy(true); $('result').style.display = 'none';
       status('Exporting…');
-      conv.onProgress = p => { $('bar').firstElementChild.style.width = (p * 100) + '%'; status(`Exporting… ${Math.round(p * 100)}%`); };
+      conv.onProgress = p => { $('bar').firstElementChild.style.width = (p * 100) + '%'; status(`Exporting… ${Math.round(p * 100)}% · the picture runs fast and silent while it works; the file plays normally`); };
       const tStart = performance.now();
       await conv.execute();
       resultBlob = new Blob([target.buffer], {type: 'video/mp4'}); resultExt = 'mp4';
