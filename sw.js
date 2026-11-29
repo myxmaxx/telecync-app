@@ -1,5 +1,5 @@
 // Service worker: works offline, and receives files from the Android share menu.
-const VERSION = 'e4000b2dbc52';
+const VERSION = 'd842b46797ad';
 const APP = 'tc-app-' + VERSION;
 const FONTS = 'tc-fonts';
 const SHARE = 'tc-share';
