@@ -65,7 +65,7 @@
   .mp button.n.active{border-color:var(--phos);color:var(--phos)}
 </style>
 <style media="not all">
-:root{--osd:#8ef5a8;--osd-dim:#1c3a25;--silver:#b9bcc2;--dim:#6d7078;--line:#2a2b30;--text:#d9dbe0}
+:root{--osd:#9cff7a;--osd-dim:#1c3a25;--silver:#b9bcc2;--dim:#6d7078;--line:#2a2b30;--text:#d9dbe0}
 *{box-sizing:border-box}
 html,body{margin:0;background:#0e0e10;color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
 body{background:radial-gradient(120% 50% at 50% 0%,#1b1b1f 0%,#0e0e10 70%) fixed}
@@ -81,10 +81,10 @@ header{display:flex;justify-content:space-between;align-items:baseline;margin:0 
 .stage{position:relative;border-radius:16px/14px;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;min-height:240px}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(90% 70% at 30% 18%,rgba(255,255,255,.08),rgba(255,255,255,0) 55%),radial-gradient(140% 120% at 50% 50%,rgba(0,0,0,0) 62%,rgba(0,0,0,.5) 100%)}
 canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
-.osdtag{position:absolute;left:14px;top:12px;font-family:"Share Tech Mono",monospace;font-size:13px;color:var(--osd);text-shadow:0 0 6px rgba(142,245,168,.6);z-index:2;letter-spacing:.05em;pointer-events:none}
+.osdtag{position:absolute;left:14px;top:12px;font-family:"Share Tech Mono",monospace;font-size:13px;color:var(--osd);text-shadow:0 0 6px rgba(156,255,122,.6);z-index:2;letter-spacing:.05em;pointer-events:none}
 .drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3}
 .drop span{display:none;font-family:"Share Tech Mono",monospace;color:var(--osd);letter-spacing:.1em}
-.drop.on{background:rgba(142,245,168,.06);outline:1px dashed var(--osd);outline-offset:-10px}
+.drop.on{background:rgba(156,255,122,.06);outline:1px dashed var(--osd);outline-offset:-10px}
 .drop.on span{display:block}
 .under{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:0 4px;gap:10px}
 .grille{width:92px;height:16px;background:repeating-linear-gradient(90deg,#0b0b0c 0 2px,transparent 2px 5px);border-radius:3px;flex:0 0 auto}
@@ -101,7 +101,7 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .key:disabled{cursor:default;opacity:.4}
 .key input{display:none}
 .time{margin-left:auto;text-align:right;min-width:0;flex:1;max-width:150px}
-.time .t{font-family:"Share Tech Mono",monospace;font-size:13px;color:var(--osd);text-shadow:0 0 5px rgba(142,245,168,.45)}
+.time .t{font-family:"Share Tech Mono",monospace;font-size:13px;color:var(--osd);text-shadow:0 0 5px rgba(156,255,122,.45)}
 #seek{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;margin:2px 0 0}
 #seek::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--osd) var(--p,0%),#2a2b30 var(--p,0%))}
 #seek::-moz-range-track{height:2px;background:#2a2b30}
@@ -124,7 +124,7 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .chan{display:flex;align-items:center;gap:12px;margin-top:10px}
 .arrow{width:32px;height:32px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--silver);font-size:11px;cursor:pointer;display:grid;place-items:center;padding:0}
 .arrow:active{background:#1b1c20}
-.pdisp{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;background:#050506;border-radius:10px;padding:10px 14px;box-shadow:0 1px 4px rgba(0,0,0,.8) inset;font-family:"Share Tech Mono",monospace;color:var(--osd);text-shadow:0 0 8px rgba(142,245,168,.5)}
+.pdisp{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;background:#050506;border-radius:10px;padding:10px 14px;box-shadow:0 1px 4px rgba(0,0,0,.8) inset;font-family:"Share Tech Mono",monospace;color:var(--osd);text-shadow:0 0 8px rgba(156,255,122,.5)}
 .pdisp .n{font-size:30px;line-height:1}
 .pdisp .nm{font-size:16px;letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chan.dim .pdisp{color:#4f8a5f;text-shadow:none}
@@ -139,7 +139,7 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .mp button{background:none;border:0;color:var(--text);cursor:pointer}
 .mp button.n{font-size:12px;padding:7px 4px 7px 12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp button.n.active{color:var(--osd)}
-.mp:has(.n.active){border-color:rgba(142,245,168,.5)}
+.mp:has(.n.active){border-color:rgba(156,255,122,.5)}
 .mp button.x{color:var(--dim);padding:7px 10px 7px 6px;font-size:12px}
 .saveRow{display:flex;gap:8px;margin-top:10px}
 .saveRow input{flex:1;min-width:0;background:transparent;color:var(--text);border:1px dashed #34353b;border-radius:16px;padding:7px 12px;font-size:12px}
@@ -149,12 +149,12 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .tab{background:none;border:0;padding:0 0 6px;font-size:9px;letter-spacing:.2em;color:var(--dim);cursor:pointer;border-bottom:1px solid transparent;white-space:nowrap}
 .tab.on{color:var(--osd);border-bottom-color:var(--osd)}
 .osd{margin-top:12px;background:#050506;border-radius:10px;padding:8px 14px 6px;box-shadow:0 1px 4px rgba(0,0,0,.8) inset}
-.row{display:flex;align-items:center;gap:10px;min-height:32px;font-family:"Share Tech Mono",monospace;color:var(--osd);text-shadow:0 0 5px rgba(142,245,168,.35)}
+.row{display:flex;align-items:center;gap:10px;min-height:32px;font-family:"Share Tech Mono",monospace;color:var(--osd);text-shadow:0 0 5px rgba(156,255,122,.35)}
 .row .k{width:118px;flex:0 0 auto;font-size:11.5px;letter-spacing:.05em;line-height:1.15}
 .track{position:relative;flex:1;height:28px;display:flex;align-items:center}
 .ticks{display:flex;gap:2px;width:100%;pointer-events:none}
 .ticks i{flex:1;height:9px;background:var(--osd-dim)}
-.ticks i.f{background:var(--osd);box-shadow:0 0 3px rgba(142,245,168,.5)}
+.ticks i.f{background:var(--osd);box-shadow:0 0 3px rgba(156,255,122,.5)}
 .track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .row .v{width:38px;text-align:right;font-size:12px;flex:0 0 auto}
 .row:focus-within .k::before{content:"\25B8 "}
@@ -166,14 +166,14 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .sel2 select option{background:#121215}
 </style>
 <style>
-:root{--bg:#0b0b0c;--fg:#e8e8e6;--mid:#8a8a88;--dim:#555553;--line:#1f1f21;--edge:#2c2c2e;--osd:#8ef5a8;--win:#050505}
+:root{--bg:#0b0b0c;--fg:#e8e8e6;--mid:#8a8a88;--dim:#555553;--line:#1f1f21;--edge:#2c2c2e;--osd:#9cff7a;--win:#050505}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
 button,select,input{font:inherit;color:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .wrap{max-width:1040px;margin:0 auto;padding:24px 20px 48px}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.brand{margin:0;font-family:VT323,monospace;font-weight:400;font-size:38px;line-height:1;letter-spacing:.02em;color:var(--osd);text-shadow:0 0 12px rgba(142,245,168,.45)}
+.brand{margin:0;font-family:VT323,monospace;font-weight:400;font-size:38px;line-height:1;letter-spacing:.02em;color:var(--osd);text-shadow:0 0 12px rgba(156,255,122,.45)}
 .led{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mid);text-transform:lowercase}
 .led i{width:6px;height:6px;border-radius:50%;background:#3a3a3c}
 .led.on i{background:var(--osd);box-shadow:0 0 6px var(--osd)}
@@ -183,7 +183,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .drop span{display:none;font-size:12px;color:var(--osd);text-transform:lowercase}
-.drop.on{background:rgba(142,245,168,.05);outline:1px solid var(--osd);outline-offset:-1px}
+.drop.on{background:rgba(156,255,122,.05);outline:1px solid var(--osd);outline-offset:-1px}
 .drop.on span{display:block}
 .transport{display:flex;align-items:flex-end;gap:18px;margin-top:16px}
 .key{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer}
@@ -199,7 +199,7 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 #export b::before{content:"\2193";font-size:15px}
 #mute b::before{content:"\266A";font-size:14px}
 #mute.on b::before{content:"\00D7";font-size:16px}
-.win{background:var(--win);border:1px solid var(--line);border-radius:3px;font-family:"Share Tech Mono",monospace;color:var(--osd);text-shadow:0 0 6px rgba(142,245,168,.45)}
+.win{background:var(--win);border:1px solid var(--line);border-radius:3px;font-family:"Share Tech Mono",monospace;color:var(--osd);text-shadow:0 0 6px rgba(156,255,122,.45)}
 .time{margin-left:auto;margin-bottom:20px;padding:6px 10px;font-size:14px;white-space:nowrap}
 #seek{-webkit-appearance:none;appearance:none;display:block;width:100%;height:16px;background:transparent;margin:14px 0 0}
 #seek::-webkit-slider-runnable-track{height:1px;background:linear-gradient(90deg,var(--osd) var(--p,0%),var(--edge) var(--p,0%))}
@@ -242,7 +242,7 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .pi .num{font-family:"Share Tech Mono",monospace;color:#3d6a4b;font-size:13px}
 .pi .nm{text-transform:lowercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi.on{color:var(--fg)}
-.pi.on .num{color:var(--osd);text-shadow:0 0 6px rgba(142,245,168,.5)}
+.pi.on .num{color:var(--osd);text-shadow:0 0 6px rgba(156,255,122,.5)}
 .mp{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .mp button{background:none;border:0;cursor:pointer;font-size:13px}
 .mp .n{color:var(--mid);padding:7px 0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -262,6 +262,15 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .pm:active{border-color:var(--osd);color:var(--osd)}
 .row input.win{width:72px;text-align:center;padding:6px 4px;font-size:14px;outline:none;color:var(--osd)}
 .row input.win:focus{border-color:#3a5a44}
+.segd{display:block;fill:currentColor}
+.segd .u{fill-opacity:.11}
+.segd .sl{fill-opacity:.3}
+.brand{text-shadow:none}
+.brand .segd{margin:4px 0}
+.pdisp{align-items:flex-end;text-shadow:none}
+.pdisp .nm .segd{max-width:100%;height:auto}
+.time{text-shadow:none}
+.time .segd{margin:1px 0}
 </style>
 <style>
 html,body{font-family:"Inter Tight",Inter,system-ui,sans-serif}
@@ -383,7 +392,7 @@ section.collapsed > :not(.sh){display:none !important}
         <button class="key" id="mute" disabled><b></b><span id="muteLbl">Sound</span></button>
         <button class="key" id="splitK" aria-label="Before and after"><b></b><span>Split</span></button>
         <button class="key" id="fs"><b></b><span>Full</span></button>
-        <div class="win time" id="time">--:-- / --:--</div>
+        <div class="win time" id="time" aria-label="--:-- / --:--"></div>
       </div>
       <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="Position">
       <button id="cancel" class="cancel" style="display:none">Cancel export</button>
@@ -468,6 +477,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>29 Nov 2026 · Segment display</b>. The name, the preset window and the clock are now drawn with the app icon's segments, in the icon's green, with every unused segment faintly visible. The clock and preset numbers are seven-segment; the name keeps to seven-segment shapes (T drawn like a 7, N with one diagonal); preset names use fourteen-segment strokes only where seven can't make a letter.</li>
       <li><b>29 Nov 2026 · Fast export</b> (Export). Video export no longer plays the clip in real time: each frame is decoded, run through the same effects and encoded by the device's own video encoder, so most clips export faster than they play and the page doesn't have to stay in front. The sound is kept: copied untouched, or, with sound effects on, run through the same effects offline. Clips filmed sideways come out upright, and on phones exports are capped at 1080p. Browsers without WebCodecs still record in real time. Built on the Mediabunny library (MPL-2.0).</li>
       <li><b>26 Nov 2026 · Tracking loss varies from one loss to the next</b>. The reference is now a template that each loss varies, so no two look alike. Each loss is either a full breakdown (1.2 to 3 seconds) or a partial hiccup (0.4 to 1.2 seconds, milder); partial ones are the more common at low settings, as on real tapes, and the setting raises both how often losses happen and how likely they are to go all the way. Each loss picks which stages it goes through: a partial one might be only the top bar and some tearing, or a roll with no black and white; a full one usually has them all, sometimes without the snow or the rainbow. How long each stage lasts shifts from loss to loss. The roll is usually upwards but sometimes down, by a different amount each time, and the picture comes back off-centre in a different direction (usually low and to the right). The tint is usually magenta, as on the reference, but sometimes green or blue, since the wrong colour depends on how far out the colour timing is; the snow takes the same tint.</li>
       <li><b>26 Nov 2026 · Tracking loss, second reference</b>. A second clip of a tracking loss from the same tape showed the same overall order and about the same length, with four details the first version missed. It <b>starts at the top</b>: a noise bar appears there and pushes the picture down beneath it before the roll begins. The <b>dark stage</b> is much darker and flatter, with some bands lost to black. In <b>black and white</b> the brightness pumps from frame to frame. And as the colour circuit tries to lock, there is a frame or two of <b>coarse rainbow swirls</b> over the picture (the colour signal decoded at the wrong phase), after which colour <b>fades back in</b> over a few tenths of a second instead of snapping back; this replaces the coloured blocks along the top. The snow stage is also a little shorter and lets more of the picture through. Source: the second reference clip you sent.</li>
@@ -518,6 +528,70 @@ section.collapsed > :not(.sh){display:none !important}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  // ---------- Segment display ----------
+  // The logo, the preset window and the clock are drawn with the app icon's segments: angled bars with pointed ends,
+  // a hairline gap between bars, and every unused segment faintly visible. The clock and the preset number are
+  // seven-segment; the logo keeps to seven-segment shapes (T drawn like a 7, N with one long diagonal, a narrow cut in
+  // the middle bar); preset names add fourteen-segment strokes only where seven can't make a letter. Lit segments use
+  // the text colour, so the dimmed "custom" state still works. The real text stays available to screen readers.
+  const SW = 100, SH = 180, ST = 18, SG = 3, SADV = 124, sh2 = ST / 2, SM = SH / 2;
+  const SP = {a:[sh2+SG,sh2,SW-sh2-SG,sh2], d:[sh2+SG,SH-sh2,SW-sh2-SG,SH-sh2], f:[sh2,sh2+SG,sh2,SM-SG], b:[SW-sh2,sh2+SG,SW-sh2,SM-SG],
+    e:[sh2,SM+SG,sh2,SH-sh2-SG], c:[SW-sh2,SM+SG,SW-sh2,SH-sh2-SG], g:[sh2+SG,SM,SW-sh2-SG,SM],
+    gn1:[sh2+SG,SM,SW/2-SG,SM], gn2:[SW/2+SG,SM,SW-sh2-SG,SM],
+    i:[SW/2,ST+SG+sh2,SW/2,SM-SG], l:[SW/2,SM+SG,SW/2,SH-ST-SG-sh2],
+    hd:[ST+SG+5,ST+SG+12,SW/2-sh2-SG-1,SM-sh2-SG-1], j:[SW-ST-SG-5,ST+SG+12,SW/2+sh2+SG+1,SM-sh2-SG-1],
+    k:[ST+SG+5,SH-ST-SG-12,SW/2-sh2-SG-1,SM+sh2+SG+1], m:[SW-ST-SG-5,SH-ST-SG-12,SW/2+sh2+SG+1,SM+sh2+SG+1],
+    nd:[ST+7,ST+9,SW-ST-7,SH-ST-9]};
+  const SDIAG = {hd:1, j:1, k:1, m:1};   // the short diagonals are a little thinner, so the centre doesn't clog
+  const GRID7 = ['a','b','c','d','e','f','g'], GRIDL = ['a','b','c','d','e','f','gn1','gn2'];
+  const GRID14 = ['a','b','c','d','e','f','gn1','gn2','hd','i','j','k','l','m'];
+  const D7 = {0:'a b c d e f',1:'b c',2:'a b d e g',3:'a b c d g',4:'b c f g',5:'a c d f g',6:'a c d e f g',7:'a b c',8:'a b c d e f g',9:'a b c d f g','-':'g'};
+  const LOGO = {T:'a b c',E:'a d e f gn1 gn2',L:'d e f',C:'a d e f',Y:'b c d f gn1 gn2',N:'b c e f nd'};
+  const NAMES = {A:'a b c e f gn1 gn2',B:'a b c d e f gn2',C:'a d e f',D:'a b c d e f gn1',E:'a d e f gn1 gn2',F:'a e f gn1 gn2',
+    G:'a c d e f gn2',H:'b c e f gn1 gn2',I:'a d i l',J:'b c d e',K:'e f gn1 j m',L:'d e f',M:'b c e f hd j',N:'b c e f nd',
+    O:'a b c d e f',P:'a b e f gn1 gn2',Q:'a b c d e f m',R:'a b e f gn1 gn2 m',S:'a c d f gn1 gn2',T:'a b c',U:'b c d e f',
+    V:'e f k j',W:'b c e f k m',X:'hd j k m',Y:'b c d f gn1 gn2',Z:'a d j k','&':'a d e gn1 hd j m','+':'gn1 gn2 i l',
+    '-':'gn1 gn2',"'":'i','/':'j k'};
+  for (const n in D7) if (/[0-9]/.test(n)) NAMES[n] = D7[n].replace('g', 'gn1 gn2');
+  function segPoly(k, x){
+    const [x1, y1, x2, y2] = SP[k], q = (SDIAG[k] ? 15 : ST) / 2, L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+    return [[x1,y1],[x1+ux*q+nx*q,y1+uy*q+ny*q],[x2-ux*q+nx*q,y2-uy*q+ny*q],[x2,y2],[x2-ux*q-nx*q,y2-uy*q-ny*q],[x1+ux*q-nx*q,y1+uy*q-ny*q]]
+      .map(([px, py]) => (px + x).toFixed(1) + ',' + py.toFixed(1)).join(' ');
+  }
+  // which map and grid draw a character: 'logo' and '7' fall back to the name letters for anything they can't make
+  function segGlyph(ch, mode){
+    if (mode === 'logo' && LOGO[ch]) return [LOGO[ch], GRIDL];
+    if ((mode === '7' || mode === 'time') && D7[ch]) return [D7[ch], GRID7];
+    if (NAMES[ch]) return [NAMES[ch], GRID14];
+    return null;
+  }
+  function segOK(text, mode){ return [...text].every(ch => ch === ' ' || (mode === 'time' && (ch === ':' || ch === '/')) || segGlyph(ch, mode)); }
+  // text → inline SVG, h pixels tall
+  function segSVG(text, mode, h){
+    let s = '', x = 0;
+    for (const ch of text) {
+      if (mode === 'time' && ch === ':') { s += `<rect x="${x + 6}" y="52" width="16" height="16"/><rect x="${x + 6}" y="112" width="16" height="16"/>`; x += 36; continue; }
+      if (mode === 'time' && ch === '/') { s += `<polygon class="sl" points="${x + 52},20 ${x + 64},20 ${x + 20},160 ${x + 8},160"/>`; x += 74; continue; }
+      if (ch === ' ') { x += mode === 'time' ? 10 : SADV; continue; }
+      const gl = segGlyph(ch, mode); if (!gl) { x += SADV; continue; }
+      const lit = gl[0].split(' ');
+      for (const k of gl[1]) s += `<polygon${lit.includes(k) ? '' : ' class="u"'} points="${segPoly(k, x)}"/>`;
+      for (const k of lit) if (!gl[1].includes(k)) s += `<polygon points="${segPoly(k, x)}"/>`;
+      x += SADV;
+    }
+    const w = Math.max(1, x - (SADV - SW));
+    return `<svg class="segd" aria-hidden="true" viewBox="-4 -4 ${w + 8} ${SH + 8}" width="${((w + 8) * h / (SH + 8)).toFixed(1)}" height="${h}">${s}</svg>`;
+  }
+  // put segment text into an element; falls back to plain text for characters the display can't show
+  function segSet(el, text, mode, h){
+    const t = String(text).toUpperCase();
+    if (el._seg === t + mode) return;
+    el._seg = t + mode;
+    if (!segOK(t, mode)) { el.textContent = text; el.removeAttribute('aria-label'); return; }
+    el.innerHTML = segSVG(t, mode, h); el.setAttribute('aria-label', text);
+  }
+  (() => { const b = document.querySelector('h1.brand'); if (!b) return; const t = b.textContent.trim().toUpperCase();
+    segSet(b, t, [...t].every(c => c === ' ' || LOGO[c]) ? 'logo' : '14', 26); b.setAttribute('role', 'img'); })();
   const canvas = $('out'), video = $('src');
   const gl = canvas.getContext('webgl', {preserveDrawingBuffer: true, premultipliedAlpha: false});
   if (!gl) { $('status').textContent = 'WebGL is not available in this browser.'; return; }
@@ -834,7 +908,7 @@ section.collapsed > :not(.sh){display:none !important}
     baseP = Object.assign({}, P);
   }
   buildGroups(); buildDots(); showTabsFor(grp);
-  function showChan(n, name, dim){ $('chNum').textContent = n; $('chName').textContent = name; $('chan').classList.toggle('dim', !!dim); }
+  function showChan(n, name, dim){ segSet($('chNum'), n, '7', 24); segSet($('chName'), name, '14', 14); $('chan').classList.toggle('dim', !!dim); }
   // collapsible sections (open/closed remembered on this device)
   document.querySelectorAll('.panel section > .sh').forEach((h, i) => {
     const sec = h.parentElement, key = 'crtSec' + i;
@@ -2332,7 +2406,7 @@ section.collapsed > :not(.sh){display:none !important}
       $('fpsBox').hidden = true;
       $('export').disabled = false; $('exportLbl').textContent = batch ? `Save ${batch.length} images` : 'Save image';
       showTrim();
-      $('time').textContent = '--:-- / --:--';
+      segSet($('time'), '--:-- / --:--', 'time', 16);
       $('result').style.display = 'none';
       status(batch ? `${batch.length} photos loaded. Showing the first; Save applies the look to all of them.` : `${fileName}: ${im.naturalWidth}×${im.naturalHeight} photo`);
     };
@@ -2553,7 +2627,7 @@ section.collapsed > :not(.sh){display:none !important}
     const ct = vf ? vf.t : video.currentTime; // during fast export the position bar and clock follow the frame being made
     if (!seeking) $('seek').value = ct / video.duration * 1000;
     $('seek').style.setProperty('--p', (ct / video.duration * 100) + '%');
-    $('time').textContent = `${fmt(ct)} / ${fmt(video.duration)}`;
+    segSet($('time'), `${fmt(ct)} / ${fmt(video.duration)}`, 'time', 16);
     if (recording && !wcBusy) { // fast export moves the bar itself
       const a = trimA, b = trimB === null ? video.duration : trimB;
       $('bar').firstElementChild.style.width = Math.min(100, Math.max(0, (video.currentTime - a) / Math.max(0.01, b - a) * 100)) + '%';
