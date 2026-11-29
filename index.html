@@ -452,7 +452,7 @@ section.collapsed > :not(.sh){display:none !important}
         <div class="result" id="result">
           <video id="resultVid" controls playsinline></video>
           <img id="resultImg" alt="Processed photo" style="display:none;width:100%;border-radius:4px">
-          <div class="row2"><button id="save">Save file</button><button id="dismiss" class="cancel" style="margin-top:0">Close</button></div>
+          <div class="row2"><button id="save">Save file</button><button id="shareBtn" class="cancel" style="margin-top:0" hidden>Share</button><button id="dismiss" class="cancel" style="margin-top:0">Close</button></div>
           <div class="note" id="saveNote"></div>
         </div>
         <select id="outSize" hidden>
@@ -3101,16 +3101,22 @@ section.collapsed > :not(.sh){display:none !important}
     const rv = $('resultVid'); rv.pause();
   }
   $('dismiss').onclick = closeResult;
+  // app: Share sends the file to another app (messages, Drive…); Save keeps it on the device
+  if (navigator.canShare) {
+    $('shareBtn').hidden = false;
+    $('shareBtn').onclick = async () => {
+      if (!resultBlob) return;
+      const name = `${fileName}_crt.${resultExt}`;
+      const file = new File([resultBlob], name, {type: resultBlob.type || 'application/octet-stream'});
+      if (!navigator.canShare({files: [file]})) { $('saveNote').textContent = 'This file can\'t be shared from here. Use Save instead.'; return; }
+      try { await navigator.share({files: [file]}); } catch (e) {}
+    };
+  }
   $('save').onclick = async () => {
     if (!resultBlob) return;
     const name = `${fileName}_crt.${resultExt}`;
     if (!downloads) {
       const file = new File([resultBlob], name, {type: resultBlob.type || 'application/octet-stream'});
-      const phone = matchMedia('(pointer: coarse)').matches;
-      if (phone && navigator.canShare && navigator.canShare({files: [file]})) {
-        try { await navigator.share({files: [file]}); status('Shared ' + name); return; }
-        catch (e) { if (e && e.name === 'AbortError') return; }
-      }
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
