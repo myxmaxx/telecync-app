@@ -65,20 +65,32 @@ def build(wip_path, out_dir):
         "    } catch (e) { status('Could not open the shared file. Try Load instead.'); }\n"
         "  })();\n")
 
-    # 4. Saving outside claude.ai: share sheet on phones, plain download elsewhere.
+    # 4. Saving outside claude.ai: Save downloads the file (on Android it lands in Downloads and shows in the
+    #    Gallery); a separate Share button sends it to another app.
     src = patch(src, "save-fallback",
         "    if (!downloads) {\n",
         "    if (!downloads) {\n"
         "      const file = new File([resultBlob], name, {type: resultBlob.type || 'application/octet-stream'});\n"
-        "      const phone = matchMedia('(pointer: coarse)').matches;\n"
-        "      if (phone && navigator.canShare && navigator.canShare({files: [file]})) {\n"
-        "        try { await navigator.share({files: [file]}); status('Shared ' + name); return; }\n"
-        "        catch (e) { if (e && e.name === 'AbortError') return; }\n"
-        "      }\n"
         "      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;\n"
         "      document.body.appendChild(a); a.click(); a.remove();\n"
         "      setTimeout(() => URL.revokeObjectURL(a.href), 60000);\n"
         "      closeResult(); status('Saved as ' + name); return;\n")
+
+    src = patch(src, "share-button", '<button id="save">Save file</button>',
+        '<button id="save">Save file</button><button id="shareBtn" class="cancel" style="margin-top:0" hidden>Share</button>')
+    src = patch(src, "share-handler", "  $('dismiss').onclick = closeResult;\n",
+        "  $('dismiss').onclick = closeResult;\n"
+        "  // app: Share sends the file to another app (messages, Drive…); Save keeps it on the device\n"
+        "  if (navigator.canShare) {\n"
+        "    $('shareBtn').hidden = false;\n"
+        "    $('shareBtn').onclick = async () => {\n"
+        "      if (!resultBlob) return;\n"
+        "      const name = `${fileName}_crt.${resultExt}`;\n"
+        "      const file = new File([resultBlob], name, {type: resultBlob.type || 'application/octet-stream'});\n"
+        "      if (!navigator.canShare({files: [file]})) { $('saveNote').textContent = 'This file can\\'t be shared from here. Use Save instead.'; return; }\n"
+        "      try { await navigator.share({files: [file]}); } catch (e) {}\n"
+        "    };\n"
+        "  }\n")
 
     # 5. Service worker (offline + share target).
     src = patch(src, "sw-register", "</body>\n</html>",
