@@ -1,12 +1,16 @@
 // Service worker: works offline, and receives files from the Android share menu.
-const VERSION = '1e3f6eee556e';
+const VERSION = 'c216f35b9f8b';
 const APP = 'tc-app-' + VERSION;
 const FONTS = 'tc-fonts';
 const SHARE = 'tc-share';
 const CORE = ['./', 'index.html', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 
+// the export library (Mediabunny, pinned) comes from jsDelivr; fetch it at install so export works offline too
+const LIB = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/dist/bundles/mediabunny.min.mjs';
+
 self.addEventListener('install', e => {
+  caches.open(FONTS).then(c => c.match(LIB).then(hit => hit || c.add(LIB))).catch(() => {});
   e.waitUntil(caches.open(APP).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 
@@ -40,8 +44,8 @@ self.addEventListener('fetch', e => {
 
   if (req.method !== 'GET') return;
 
-  // Google Fonts: keep a copy so the app looks right offline.
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  // Google Fonts and the export library: keep a copy so the app looks right and exports offline.
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'cdn.jsdelivr.net') {
     e.respondWith(caches.open(FONTS).then(async c => {
       const hit = await c.match(req);
       const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => hit || Response.error());
