@@ -1,1 +1,8 @@
 001-old-tv-no-tape-sound.py
+002-dropout-lines-match-reference.py
+003-thick-lines-irregular-breakup.py
+004-dropout-jog-and-tear.py
+005-faster-dropout-drawing.py
+006-control-explanations.py
+007-logo-power-up-and-button.py
+008-logo-golden-ratio-width.py

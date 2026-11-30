@@ -245,6 +245,9 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .mp .n.active{color:var(--fg)}
 .mp .x{color:var(--dim);padding:7px 2px;font-size:12px}
 #myPresets .note{grid-column:1/-1;margin:0}
+h1.brand{flex:0 0 auto;line-height:0}h1.brand svg.segd{width:var(--logoW,auto);height:auto;display:block}
+.lpw{width:26px;height:26px;border-radius:50%;border:1px solid var(--edge);background:none;color:var(--dim);padding:0;display:grid;place-items:center;flex:0 0 auto;margin-left:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+header .led{margin-left:auto}.lpw.on{color:var(--mid)}.lpw:active{border-color:var(--osd);color:var(--osd)}
 .saveRow{display:flex;gap:10px;margin-top:10px;align-items:center}
 .saveRow input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--edge);padding:8px 0;font-size:13px;outline:none;border-radius:0}
 .saveRow input:focus{border-bottom-color:var(--osd)}
@@ -253,6 +256,9 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .tab{background:none;border:0;padding:0 0 6px;font-size:12px;color:var(--dim);cursor:pointer;border-bottom:1px solid transparent;white-space:nowrap}
 .tab.on{color:var(--fg);border-bottom-color:var(--fg)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 32px 72px 32px;align-items:center;gap:8px;padding:5px 0}
+.row .kw{display:flex;align-items:center;gap:6px;min-width:0}.row .kw .k{flex:1 1 auto;min-width:0}
+.pm.hq{flex:0 0 auto;width:24px;height:24px;font-size:13px;margin-right:2px}
+.hdraw{font-size:12px;color:var(--mid);line-height:1.5;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:2px}.hdraw b{color:inherit;font-weight:inherit}
 .row .k{font-size:13px;color:var(--mid);text-transform:lowercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pm{width:32px;height:32px;border-radius:50%;border:1px solid var(--edge);background:none;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .pm:active{border-color:var(--osd);color:var(--osd)}
@@ -371,7 +377,7 @@ section.collapsed > :not(.sh){display:none !important}
 </head>
 <body>
 <div class="wrap">
-  <header><h1 class="brand">CRT VIDEO</h1><div class="led" id="led"><i></i><span>Standby</span></div></header>
+  <header><h1 class="brand">CRT VIDEO</h1><div class="led" id="led"><i></i><span>Standby</span></div><button class="lpw on" id="logoPw" aria-label="Logo light" aria-pressed="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button></header>
 
   <div class="layout">
     <div class="viewer">
@@ -590,6 +596,30 @@ section.collapsed > :not(.sh){display:none !important}
   }
   (() => { const b = document.querySelector('h1.brand'); if (!b) return; const t = b.textContent.trim().toUpperCase();
     segSet(b, t, [...t].every(c => c === ' ' || LOGO[c]) ? 'logo' : '14', 26); b.setAttribute('role', 'img'); })();
+  // logo width: 38.2% of the picture's width
+  (() => { try { const st = document.getElementById('stage'), b = document.querySelector('h1.brand'); if (!st || !b) return;
+    const fit = () => { const w = st.getBoundingClientRect().width; if (w > 0) b.style.setProperty('--logoW', (w * 0.382).toFixed(1) + 'px'); };
+    fit(); new ResizeObserver(fit).observe(st); } catch (e) {} })();
+  // logo power: off leaves only the faint unlit segments; on snaps the lit bars on one by one
+  (() => { try {
+    const lit = [...document.querySelectorAll('h1.brand svg polygon:not(.u)')], btn = document.getElementById('logoPw');
+    if (lit.length < 2) { if (btn) btn.hidden = true; return; }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, step = 9000 / (lit.length - 1);
+    let timers = [], on = true;
+    const set = v => { on = v; btn.classList.toggle('on', v); btn.setAttribute('aria-pressed', v ? 'true' : 'false'); };
+    const power = (v, wait) => {
+      timers.forEach(clearTimeout); timers = []; set(v);
+      if (v && still) { lit.forEach(p => p.style.opacity = ''); return; }
+      lit.forEach(p => p.style.opacity = '0'); if (!v) return;
+      lit.forEach((p, i) => { const t = wait + step * i; if (t <= 0) p.style.opacity = ''; else timers.push(setTimeout(() => { p.style.opacity = ''; }, t)); });
+    };
+    btn.onclick = () => power(!on, 0);
+    if (still) return;
+    lit.forEach(p => p.style.opacity = '0');
+    // on opening, the clock starts once the page has finished setting up, so a slow start doesn't bunch the bars
+    const go = () => requestAnimationFrame(() => { if (on) power(true, 1000); });
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, {once: true});
+  } catch (e) {} })();
   const canvas = $('out'), video = $('src');
   const gl = canvas.getContext('webgl', {preserveDrawingBuffer: true, premultipliedAlpha: false});
   if (!gl) { $('status').textContent = 'WebGL is not available in this browser.'; return; }
@@ -790,6 +820,8 @@ section.collapsed > :not(.sh){display:none !important}
     btn.addEventListener('click', e => { if (e.detail === 0) step(); });
     btn.addEventListener('contextmenu', e => e.preventDefault());
   }
+  const HELP = {"bright": "Overall brightness of the picture. <b>Raise it first on a dark clip.</b>", "sat": "How strong the colours are. <b>Lift it a little on dark or faded footage.</b>", "sepia": "Tints the picture brown like an old photograph.", "soft": "Blurs fine detail, as an old lens or a low-resolution source would.", "noise": "Fine moving snow over the picture, from a weak signal.", "vignette": "Darkens the corners and edges.", "scan": "How dark the gaps between the TV's lines are. <b>0 hides the lines.</b>", "lines": "How many lines make up the picture. Fewer lines look coarser and older.", "beam": "How thick each line is drawn.", "beamBloom": "Bright parts of a line swell thicker and dark parts thin out, as on a real tube.", "hsoft": "Softens each line along its length.", "nbeam": "Gives each line a rounded, glowing profile instead of a flat stripe.", "interlace": "Draws odd and even lines on alternate frames, so moving edges comb.", "twitter": "Fine horizontal detail flickers between lines, as on interlaced TV.", "crawl": "The lines slowly creep up the screen.", "pitch": "Size of the red, green and blue dots or stripes, in pixels on a 1080p screen.", "gap": "How much black sits between the coloured dots or stripes.", "dotGlow": "How much each coloured dot glows into its neighbours.", "mask": "How visible the fine dot or stripe pattern is.", "mbloom": "Bright areas glow over the pattern, so it fades where the picture is brightest.", "curve": "Bulges the picture like a curved glass tube.", "cyl": "Curves the screen side to side only, like a Trinitron.", "tilt": "Turns the picture slightly, as on a set that's out of adjustment.", "corner": "Rounds the corners of the picture.", "overscan": "Crops the edges, as TVs hid the edges of the picture behind the bezel.", "edgefocus": "Blurs the picture towards the edges, where an old tube loses focus.", "rbloom": "Bright scenes make the whole picture swell slightly larger.", "purity": "Faint patches of wrong colour, from a magnetised tube.", "frame": "Shows the edge of the screen as seen by a camcorder filming it.", "bloom": "Bright areas glow softly into their surroundings.", "halation": "A wide, faint glow round bright areas, from light scattering in the glass.", "afterglow": "Bright things leave a short fading trail as they move.", "tube": "Deepens the shadows and brightens the highlights. <b>Lower it if the shadows go black.</b>", "abl": "Bright scenes are dimmed overall, as a tube limits its own power. <b>Lower it if the shadows go black.</b>", "cool": "Makes white slightly blue, like older sets.", "aberr": "Coloured edges where red, green and blue don't line up, towards the sides.", "split": "Shifts red and blue sideways across the whole picture.", "echo": "A faint copy of every edge just to the right, from a reflection in the cable.", "sharpen": "A bright and dark outline along edges, from an over-sharpened signal.", "chroma": "Colour spreads sideways past the edges of things.", "smear": "Detail smears along each line, as on a soft analogue signal.", "converge": "The three colours don't quite land in the same place, so edges look doubled.", "ghost": "Moving things leave a faint trail.", "dotcrawl": "Crawling dots along colour edges and rainbows on fine detail, from composite video.", "pal": "Averages each line's colour with the one above, as PAL sets did.", "tracking": "The bottom few lines skew, and a band of torn, snowy picture drifts up and down.", "dropout": "Short white streaks where the tape's coating is missing.", "jitter": "Each line wobbles slightly sideways.", "roll": "A slightly brighter band drifts down the picture, shifting it sideways a little.", "flicker": "The brightness flickers.", "shutter": "A brighter band rolls through, as when a camera films a TV out of sync.", "bend": "Bursts of slipping blocks, shifting colour and rainbow bands, like circuit-bent video.", "vchroma": "Blotchy moving colour noise, worst in flat areas, as on VHS.", "vcol": "Colour sits slightly to the right of the detail and looks painted on loosely.", "vstreak": "Short horizontal streaks of noise.", "gen": "A copy of a copy: softer, faded colour, lifted blacks and more noise.", "flag": "The top of the picture bends sideways, as on a worn VHS.", "wob": "The whole picture sways gently from side to side, from an unsteady tape.", "clog": "Now and then the picture breaks into snow for a moment, then recovers.", "dline": "Thin bright lines where the tape is creased or flaked, a few frames at a time.", "tstart": "The start of the clip is crowded with dropouts and settles down after a few seconds, like a much-played tape.", "tloss": "Now and then the picture rolls, breaks up, loses colour and recovers, like a VCR losing tracking.", "haze": "A haze over everything in the colour of what's on screen. <b>Lower it for deeper, cleaner blacks.</b>", "tone": "Shadows lean teal and highlights amber. <b>Lower it if the picture looks cyan.</b>", "clip": "Bright areas burn out to flat colour.", "hotspot": "The middle of the picture is brighter than the edges, as on a cinema screen.", "expo": "Slowly brightens and darkens after cuts, like a camcorder adjusting. <b>Turn it down on dark clips.</b>", "drift": "Handheld sway and small shakes, with the focus sometimes hunting.", "keystone": "The picture is slightly skewed, as if filmed from off to one side.", "judder": "Movement stutters, as when 24 fps film is recorded at 25 or 30 fps.", "comp": "Flat dark areas break into blocks and bands, as in a small file.", "grain": "Film grain that changes every frame, strongest in the midtones.", "gsize": "From fine 35mm grain to clumpy Super 8.", "stock": "A drained film palette: steel blues, olive greens, cool shadows, cream highlights.", "reds": "Lets strong reds through the film colour.", "rolloff": "Highlights fade softly to white instead of clipping.", "fcon": "Contrast of the film.", "fhal": "A red-orange glow round bright areas, from light bouncing inside the film.", "weave": "The picture drifts slightly in the projector gate.", "dens": "The brightness flickers slightly from frame to frame.", "mono": "Black and white, with film's own balance of tones.", "rev": "A harsher black-and-white curve, like reversal film.", "bwfilt": "Darkens blue skies, like a yellow, orange or red filter on the lens.", "sTape": "Tape hiss and the hum of the machine.", "sRoom": "The echo of a cinema around the sound.", "sFilm": "The whirr and clatter of a projector.", "sTube": "The high whine and low hum of a TV tube."};
+  let helpOpen = null;   // the one open explanation, if any
   // keep Sound last in the tab strip
   groups.push(groups.splice(groups.findIndex(g => g[0] === 'Sound'), 1)[0]);
   groups.forEach(([title, items], gi) => {
@@ -801,7 +833,7 @@ section.collapsed > :not(.sh){display:none !important}
     items.forEach(([k,label,min,max,step]) => {
       M[k] = {min, max, step, inc: INC[k] || Math.max(step, +((max - min) / 20).toFixed(2))};
       const d = document.createElement('div'); d.className = 'row';
-      d.innerHTML = `<span class="k">${shortLbl[label] || label}</span><input class="win" id="v_${k}" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${label}"><button class="pm zb" aria-label="Set ${label} to lowest">0</button><button class="pm" aria-label="Decrease ${label}">−</button><button class="pm" aria-label="Increase ${label}">+</button>`;
+      d.innerHTML = `<span class="kw"><span class="k">${shortLbl[label] || label}</span>${HELP[k] ? `<button class="pm hq" aria-label="What ${label} does" aria-expanded="false">?</button>` : ''}</span><input class="win" id="v_${k}" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${label}"><button class="pm zb" aria-label="Set ${label} to lowest">0</button><button class="pm" aria-label="Decrease ${label}">−</button><button class="pm" aria-label="Increase ${label}">+</button>`;
       const [minus, plus] = d.querySelectorAll('.pm:not(.zb)'), inp = d.querySelector('input');
       hold(minus, () => setP(k, P[k] - M[k].inc));
       hold(plus, () => setP(k, P[k] + M[k].inc));
@@ -815,6 +847,16 @@ section.collapsed > :not(.sh){display:none !important}
       lab.addEventListener('dblclick', reset);
       lab.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return; const now = Date.now(); if (now - lastTap < 320) { reset(); lastTap = 0; } else lastTap = now; });
       inputs[k] = inp; page.appendChild(d);
+      const hq = d.querySelector('.hq');
+      if (hq) {
+        const dr = document.createElement('div'); dr.className = 'hdraw'; dr.hidden = true; dr.innerHTML = HELP[k]; page.appendChild(dr);
+        const shut = () => { dr.hidden = true; hq.textContent = '?'; hq.setAttribute('aria-expanded', 'false'); hq.setAttribute('aria-label', `What ${label} does`); };
+        hq.onclick = () => {
+          if (!dr.hidden) { shut(); helpOpen = null; return; }
+          if (helpOpen) helpOpen();
+          dr.hidden = false; hq.textContent = '×'; hq.setAttribute('aria-expanded', 'true'); hq.setAttribute('aria-label', 'Close'); helpOpen = shut;
+        };
+      }
     });
     ctlBox.appendChild(page);
   });
@@ -1422,6 +1464,8 @@ section.collapsed > :not(.sh){display:none !important}
     float band = fract(t.y * 0.8 - time * 0.12);
     float bandMask = smoothstep(0.0, 0.08, band) * (1.0 - smoothstep(0.08, 0.2, band));
     t.x += bandMask * roll * 0.004;
+    // dropout jog and tear: a sideways shift of the picture written by the dropout generator (128 = none)
+    if (dlOn > 0.5 && t.y >= 0.0 && t.y <= 1.0) t.x += (texture2D(dlTex, vec2(t.x, (floor(t.y * 240.0) + 0.5) / 240.0)).a * 255.0 - 128.0) / 127.0 * 0.01;
 
     // VHS: head-switching skew in the bottom lines, plus a tracking-error band that wanders up and down,
     // sometimes parking for a while; the picture tears inside it and shifts slightly either side of it
@@ -2075,7 +2119,11 @@ section.collapsed > :not(.sh){display:none !important}
   // varies between lines (some bright, most middling, a quarter barely there), along each line (strongest through
   // the middle; lines sit centred in the picture) and as each fades over one to three frames; they bunch in bands; a few pieces come back blue-violet or
   // magenta; some creases leave a pair on the line below; unbroken lines trail off in a gentle smear
-  const DLW = 128, dlBuf = new Uint8Array(DLW * 240 * 4);
+  const DLW = 384, dlBuf = new Uint8Array(DLW * 240 * 4), DLBLANK = new Uint8Array(DLW * 240 * 4);
+  for (let i = 3; i < DLBLANK.length; i += 4) DLBLANK[i] = 128;
+  const DNT = new Float32Array(8192); for (let i = 0; i < 8192; i++) { const s = Math.sin(i * 12.9898 + 0.5 * 78.233) * 43758.5453; DNT[i] = s - Math.floor(s); }
+  const dn1 = (x, s) => { const xi = Math.floor(x), f = x - xi, i = (xi + Math.floor(s * 977)) & 8191, a = DNT[i]; return a + (DNT[(i + 1) & 8191] - a) * f * f * (3 - 2 * f); };
+  const dr1 = (x, s) => DNT[(x * 7 + Math.floor(s * 613)) & 8191];
   let dlT = null, dlKey = '', dlOnLast = false, dlTd = 1;
   const dhs = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
   const dvn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
@@ -2087,23 +2135,26 @@ section.collapsed > :not(.sh){display:none !important}
     let base = 1, extra = 0;
     if (ts > 0 && vdur > 0) {
       const kd = Math.min(1, vdur / 60), t1 = Math.max(0.6, 6 * kd), t2 = Math.max(1.2, 12 * kd), wv = 0.55 + 0.9 * dvn(vt * 0.9, 1.3);
-      if (vt < t1) extra = ts * 4 * wv;
+      if (vt < t1) extra = ts * 4 * wv * (1.35 - 0.7 * vt / t1);
       else if (vt < t2) { const q = (vt - t1) / (t2 - t1), g = Math.pow(1 - q, 1.6) * (dvn(vt * 3, 7.7) >= 0.3 * q ? 1 : 0); base = g; extra = ts * 4 * wv * g; }
-      else { const cl = Math.floor(vt / 0.7), f = vt / 0.7 - cl;
-        base = (dhs(cl, 3.3) >= 0.8 ? 1 : 0) * dss(0, 0.15, f) * (1 - dss(0.55, 1, f)) * (0.3 + 1.4 * dhs(cl, 8.1)); }
+      else { const cl = Math.floor(vt / 1.6), f = vt / 1.6 - cl, run = 0;
+        let b = 0;   // a burst starts in about one 1.6 s cell in seven and lasts 1–3 cells, mostly 1
+        for (let k = 0; k < 3; k++) { const c0 = cl - k; if (dhs(c0, 3.3) >= 0.86 && k < 1 + Math.floor(Math.pow(dhs(c0, 5.9), 2) * 3)) {
+          const len = 1 + Math.floor(Math.pow(dhs(c0, 5.9), 2) * 3), u = (k + f) / len; b = Math.max(b, dss(0, 0.12, u) * (1 - dss(0.6, 1, u)) * (0.6 + 3.4 * dhs(c0, 8.1))); } }
+        base = 0.2 + b; extra = ts * b * 0.5; }
     } else if (ts > 0) extra = ts * 4 * Math.exp(-vt / 5) * (0.55 + 0.9 * dvn(vt * 0.9, 1.3));
     const fewer = ts > 0 && vdur > 0 && vt < Math.max(1.2, 12 * Math.min(1, vdur / 60)) ? 0.8 : 1;   // the start, 20% lighter
     dlTd = (base + extra) * fewer;   // the worn start scales the short Tape dropouts too
     return dl > 0 ? (dl * (base + extra) + ts * 0.35 * extra) * 0.035 * fewer : 0;
   }
   function dlDraw(p, time){
-    dlBuf.fill(0);
+    dlBuf.set(DLBLANK);
     if (p <= 0) return false;
     let any = false;
     const put = (R, x, a, col, th) => {
       if (R < 0 || R > 239 || a <= 0.004) return;
       const i = (R * DLW + x) * 4, v = Math.min(255, Math.round(a * 255));
-      if (v > dlBuf[i]) { dlBuf[i] = v; dlBuf[i + 1] = col; dlBuf[i + 2] = th; dlBuf[i + 3] = 255; any = true; }
+      if (v > dlBuf[i]) { dlBuf[i] = v; dlBuf[i + 1] = col; dlBuf[i + 2] = th; any = true; }
     };
     for (let L = 0; L < 240; L++) {
       const hl = dhs(L, 4.4), life = 1 + Math.floor(hl * 3), cyc = time * 20 / life + hl * 7, cell = Math.floor(cyc), age = cyc - cell;
@@ -2111,13 +2162,14 @@ section.collapsed > :not(.sh){display:none !important}
       if (dhs(L, cell + 0.37) >= Math.min(p * (0.15 + 2.2 * band), 0.6)) continue;
       const h1 = dhs(L + 3.1, cell), h2 = dhs(L + 7.7, cell), h3 = dhs(L + 1.9, cell), h4 = dhs(L, cell + 9), h5 = dhs(L + 5.3, cell + 1.7);
       // centred in the picture: most start 5–20% in and stop short of the right edge; a few run nearly edge to edge
-      const long = h2 > 0.92, ln = long ? 0.82 + 0.14 * ((h2 * 13.7) % 1) : 0.28 + 0.52 * (h2 / 0.92);
-      const x0 = Math.min(Math.max(0.5 + (h1 - 0.5) * 0.28 - ln / 2, 0.03), 0.97 - ln);
-      const frac = h3 > 0.65, n = 7 + 13 * h4, hs = (h1 * 5.31 + h2) % 1;
-      const str = (hs < 0.25 ? 0.12 + 0.8 * hs : 0.4 + (hs - 0.25)) * (1 - 0.55 * age);
-      const th = Math.round(Math.min(1, ((0.4 + 0.8 * ((h4 * 7.13) % 1)) - 0.3) + (str > 0.8 ? 0.25 : 0)) * 255);   // strong lines a little thicker
+      const long = h2 > 0.84, scrap = h2 < 0.3, ln = long ? 0.82 + 0.15 * ((h2 * 13.7) % 1) : scrap ? 0.04 + 0.11 * ((h2 * 17.3) % 1) : 0.2 + 0.6 * ((h2 - 0.3) / 0.54);
+      const x0 = Math.min(Math.max(0.5 + (h1 - 0.5) * (scrap ? 0.85 : 0.65) - ln / 2, 0.02), 0.98 - ln);
+      const frac = h3 > 0.22, n = 7 + 13 * h4, hs = (h1 * 5.31 + h2) % 1;
+      const fat = (h4 * 3.7) % 1 > 0.65;   // about 35% of lines: thick, near full white
+      const str = (fat ? 0.95 + 0.25 * hs : (hs < 0.25 ? 0.12 + 0.8 * hs : 0.4 + (hs - 0.25))) * (1 - 0.55 * age);
+      const th = Math.round(Math.min(1, ((0.4 + 0.8 * ((h4 * 7.13) % 1)) - 0.3) + (fat ? 0.5 : 0)) * 255);   // the strong third is thicker
       const col = h5 > 0.91 ? 128 : (h5 > 0.85 && h5 < 0.88 ? 255 : 0), pair = h5 >= 0.82, edgeK = 0.35 + 0.25 * h5;
-      for (let x = 0; x < DLW; x++) {
+      for (let x = Math.max(0, Math.floor((x0 - 0.02) * DLW)), xb = Math.min(DLW, Math.ceil((x0 + ln + 0.16) * DLW)); x < xb; x++) {
         const u = (x + 0.5) / DLW - x0;
         const ends = dss(0, 0.015, u) * (1 - dss(ln - 0.025, ln, u));
         const tail = !frac && u > ln && u < ln + 0.15 ? 0.35 * Math.exp(-(u - ln) / 0.03) : 0;
@@ -2125,13 +2177,30 @@ section.collapsed > :not(.sh){display:none !important}
         let piece = 1, stp = 0;
         if (frac) {
           const pi = Math.floor(u * n), s = dhs(pi + 0.5, L + cell);
-          piece = (dhs(pi, L + cell * 3) >= 0.32 + 0.25 * h4 ? 1 : 0) * (0.55 + 0.6 * dhs(pi, L + 2.2));   // short pieces, real gaps
+          piece = (dhs(pi, L + cell * 3) >= 0.45 + 0.25 * h4 ? 1 : 0) * (0.55 + 0.6 * dhs(pi, L + 2.2));   // short pieces, real gaps
           stp = s < 0.18 ? -1 : (s > 0.82 ? 1 : 0);
         }
+        // ragged: short gaps every few pixels and a grainy brightness along the line
+        // irregular: long unbroken runs, then stretches where gaps of every size appear (coarse and fine noise mixed)
+        const env = dn1(x / 45 + h1 * 9, L * 1.7 + cell * 3.3), rag = 0.6 * dn1(x / 13, L * 3.1 + cell * 7.7) + 0.4 * dn1(x / 2.5, L * 5.3 + cell * 2.9);
+        const gp = (frac ? 0.5 : 0.3) * dss(0.3, 0.6, env);
+        piece *= (rag < gp ? 0.06 : 1) * (0.62 + 0.5 * dr1(x, L + cell * 1.3));
         const m = Math.min(1, Math.max(0, u / ln)) * 2 - 1;   // -1 at the start, 0 in the middle, 1 at the end
         const a = Math.min(1, (piece * ends + tail) * str * (1 - (1 - edgeK) * m * m));   // strongest through the middle
         put(L + stp, x, a, col, th);
+        if (fat) put(L + stp + 1, x, a * 0.9, col, th);
         if (pair) put(L + stp + 2, x, a * 0.55, col, th);
+      }
+      if (fat && str > 0.5) {
+        // a strong dropout upsets the line's timing: the picture after it jogs a few pixels sideways,
+        // and the next line or two tear raggedly while the VCR recovers
+        const j = (h5 > 0.5 ? 1 : -1) * (30 + 50 * h1) * (1 - 0.55 * age), xs = Math.floor(x0 * DLW), xe = Math.floor((x0 + ln) * DLW);
+        const sh = (R, x, v) => { if (R < 0 || R > 239 || x < 0 || x >= DLW) return; const i = (R * DLW + x) * 4 + 3, c = dlBuf[i] - 128;
+          if (Math.abs(v) > Math.abs(c)) { dlBuf[i] = Math.max(1, Math.min(255, Math.round(128 + v))); any = true; } };
+        for (let x = xe; x < DLW; x++) { const k = j * Math.min(1, (x - xe + 1) / 4); sh(L, x, k); sh(L + 1, x, k); }
+        const te = Math.min(DLW, xs + Math.floor((ln + 0.2) * DLW));
+        for (let r = 1; r <= 2; r++) for (let x = xs; x < te; x++)
+          sh(L + 1 + r, x, j * (r === 1 ? 0.8 : 0.4) * (2 * dn1(x / 3 + r * 5.1, L + cell * 2.3) - 0.6) * (1 - (x - xs) / (te - xs)));
       }
     }
     return any;
