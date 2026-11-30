@@ -609,13 +609,13 @@ section.collapsed > :not(.sh){display:none !important}
     const set = v => { on = v; btn.classList.toggle('on', v); btn.setAttribute('aria-pressed', v ? 'true' : 'false'); };
     const power = (v, wait) => {
       timers.forEach(clearTimeout); timers = []; set(v);
-      if (v && still) { lit.forEach(p => p.style.opacity = ''); return; }
-      lit.forEach(p => p.style.opacity = '0'); if (!v) return;
-      lit.forEach((p, i) => { const t = wait + step * i; if (t <= 0) p.style.opacity = ''; else timers.push(setTimeout(() => { p.style.opacity = ''; }, t)); });
+      if (v && still) { lit.forEach(p => p.style.fillOpacity = ''); return; }
+      lit.forEach(p => p.style.fillOpacity = '.11'); if (!v) return;
+      lit.forEach((p, i) => { const t = wait + step * i; if (t <= 0) p.style.fillOpacity = ''; else timers.push(setTimeout(() => { p.style.fillOpacity = ''; }, t)); });
     };
     btn.onclick = () => power(!on, 0);
     if (still) return;
-    lit.forEach(p => p.style.opacity = '0');
+    lit.forEach(p => p.style.fillOpacity = '.11');
     // on opening, the clock starts once the page has finished setting up, so a slow start doesn't bunch the bars
     const go = () => requestAnimationFrame(() => { if (on) power(true, 1000); });
     if (document.readyState === 'complete') go(); else addEventListener('load', go, {once: true});

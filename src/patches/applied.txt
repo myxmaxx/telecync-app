@@ -6,3 +6,4 @@
 006-control-explanations.py
 007-logo-power-up-and-button.py
 008-logo-golden-ratio-width.py
+009-logo-off-all-faint.py
