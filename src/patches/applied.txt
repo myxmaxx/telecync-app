@@ -7,3 +7,6 @@
 007-logo-power-up-and-button.py
 008-logo-golden-ratio-width.py
 009-logo-off-all-faint.py
+010-edge-inset-and-hold-without-lines.py
+011-tracking-loss-gap-stays-dark.py
+012-stable-shader-random.py
