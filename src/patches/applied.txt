@@ -10,3 +10,4 @@
 010-edge-inset-and-hold-without-lines.py
 011-tracking-loss-gap-stays-dark.py
 012-stable-shader-random.py
+013-trim-presets-dv-merge-crt-tv-beam.py
