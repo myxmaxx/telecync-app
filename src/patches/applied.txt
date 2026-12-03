@@ -19,3 +19,4 @@
 019-counter-before-load.py
 020-photo-counter-zeros.py
 021-skip-through-photos.py
+022-photo-skip-tidy-and-reload-fix.py

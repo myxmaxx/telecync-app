@@ -231,6 +231,10 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .viewer.multi .srow{display:flex;align-items:center;gap:8px;margin-top:8px}
 .viewer.multi .srow .status{flex:1;margin:0}
 .viewer.multi .pskip{display:flex}
+.viewer.multi .pskip{margin-left:auto}
+.rskip{display:none;align-items:center;gap:8px;margin-top:10px}
+.rskip.on{display:flex}
+.rskip .nm{flex:1;font-size:11px;color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pdisp{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;padding:10px 14px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .pdisp .n{font-size:28px;line-height:1}
 .pdisp .nm{font-size:15px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
@@ -395,7 +399,6 @@ section.collapsed > :not(.sh){display:none !important}
       <div class="stage" id="stage">
         <canvas id="out" width="960" height="720"></canvas>
         <div class="drop" id="drop"><span>Drop a clip or photo</span></div>
-        <div class="cmp">Original</div>
         <div class="splitLine" id="splitLine" hidden></div>
         <button class="fsx" id="fsx" aria-label="Exit full screen">&#10005;</button>
       </div>
@@ -474,6 +477,7 @@ section.collapsed > :not(.sh){display:none !important}
         <div class="result" id="result">
           <video id="resultVid" controls playsinline></video>
           <img id="resultImg" alt="Processed photo" style="display:none;width:100%;border-radius:4px">
+          <div class="rskip" id="rskip"><span class="nm" id="rName"></span><button class="arrow" id="rPrev" aria-label="Previous finished photo">&#9664;</button><button class="arrow" id="rNext" aria-label="Next finished photo">&#9654;</button></div>
           <div class="row2"><button id="save">Save file</button><button id="dismiss" class="cancel" style="margin-top:0">Close</button></div>
           <div class="note" id="saveNote"></div>
         </div>
@@ -483,13 +487,14 @@ section.collapsed > :not(.sh){display:none !important}
           <option value="2160">4K</option>
           <option value="0">Original size</option>
         </select>
-        <p class="note">Export runs through the clip as fast as this device can, usually quicker than real time, and keeps the sound. In browsers without fast export it records in real time instead: keep the tab open and in front until it finishes.</p>
+        <p class="note" id="expNote">Export runs through the clip as fast as this device can, usually quicker than real time, and keeps the sound. In browsers without fast export it records in real time instead: keep the tab open and in front until it finishes.</p>
       </section>
     </aside>
   </div>
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>3 Dec 2026 · Photo skipping tidy-up, and loading after an export</b>. The ◀ ▶ buttons now go round like the Preset arrows (from the last photo back to the first). After saving several photos, the preview has the same arrows, so you can look through every finished photo before saving the ZIP; it opens on the photo you were on. One photo reads 00:01 / 00:01. The photo count beside the arrows is gone (the counter and the Save button already show it), the note under Export now describes what's loaded (a clip, one photo or several), and holding the picture shows the original without the “Original” label. Fix: the preview of a finished export kept hold of its video after saving, closing or loading something new; on phones that could stop the next clip from playing. It is now let go each time. Fix: Play no longer lights up after saving several photos.</li>
       <li><b>3 Dec 2026 · Skip through photos</b>. Load several photos and you can now step through them: the ◀ ▶ buttons beside the status move to the previous and next photo, the counter reads 00:01 / 00:03 and so on, and the line under the buttons shows a lit section that slides along to the photo on screen (tap the line to jump). Skipping keeps the crop, so each photo is shown with the framing it will be saved with, and Save still renders them all into one ZIP.</li>
       <li><b>3 Dec 2026 · Photo counter</b>. With a photo loaded, the counter reads 00:00 / 00:00 rather than the dashes of an empty player.</li>
       <li><b>3 Dec 2026 · Counter before loading</b>. With nothing loaded, the time counter now shows --:-- / --:-- instead of a small empty box.</li>
@@ -2793,9 +2798,10 @@ section.collapsed > :not(.sh){display:none !important}
       $('fpsBox').hidden = true;
       $('export').disabled = false; $('exportLbl').textContent = batch ? `Save ${batch.length} images` : 'Save image';
       showTrim();
-      if (batch) photoUI(); else segSet($('time'), '00:00 / 00:00', 'time', 16); // a photo: loaded, but it doesn't run
+      if (batch) photoUI(); else segSet($('time'), '00:01 / 00:01', 'time', 16); // one photo: photo 1 of 1
+      expNote(batch ? 'many' : 'photo');
       $('result').style.display = 'none';
-      status(batch ? `${batch.length} photos · Save does all` : `${fileName}: ${im.naturalWidth}×${im.naturalHeight} photo`);
+      status(batch ? '' : `${fileName}: ${im.naturalWidth}×${im.naturalHeight} photo`);
     };
     im.onerror = () => status('Could not open that image.');
     im.src = url;
@@ -2811,7 +2817,7 @@ section.collapsed > :not(.sh){display:none !important}
       status(`${fileName}: ${video.videoWidth}×${video.videoHeight}, ${fmt(video.duration)}`);
       return;
     }
-    hasVideo = true; crop.z = 1; crop.cx = crop.cy = 0.5; cropChanged(false); setCanvasSize();
+    hasVideo = true; crop.z = 1; crop.cx = crop.cy = 0.5; cropChanged(false); setCanvasSize(); expNote('clip');
     ['play','seek','export','mute'].forEach(id => $(id).disabled = false);
     trimA = 0; trimB = null; showTrim(); primeAvg = true; $('fpsBox').hidden = false;
     perfLevel = 0; perfScale = 1; lite = 0; perfBad = 0;
@@ -2850,12 +2856,12 @@ section.collapsed > :not(.sh){display:none !important}
     if (n < 2) return;
     const seg = $('phbar').firstElementChild;
     seg.style.width = (100 / n) + '%'; seg.style.left = (bIdx * 100 / n) + '%';
-    $('phPrev').disabled = bIdx === 0; $('phNext').disabled = bIdx === n - 1;
     segSet($('time'), `00:${pad2(bIdx + 1)} / 00:${pad2(n)}`, 'time', 16);
   }
   function showPhoto(i){
     if (!batch || recording || exporting) return;
-    i = Math.max(0, Math.min(batch.length - 1, i));
+    const n = batch.length;
+    i = ((i % n) + n) % n; // round and round, like the Preset arrows
     if (i === bIdx) return;
     bIdx = i; photoUI(); loadImage(batch[i], true);
   }
@@ -2866,9 +2872,34 @@ section.collapsed > :not(.sh){display:none !important}
     const r = $('phbar').getBoundingClientRect();
     showPhoto(Math.floor((e.clientX - r.left) / r.width * batch.length));
   });
+  const EXPNOTES = {
+    clip: $('expNote').textContent,
+    photo: 'Saves the photo as a PNG with the current look and crop.',
+    many: 'Renders every photo with the current look and the same crop, and saves them as PNGs in one ZIP.',
+  };
+  function expNote(k){ $('expNote').textContent = EXPNOTES[k] || EXPNOTES.clip; }
+  // the finished file's preview: empty it, so its video lets go of the decoder and the memory
+  let rList = [], rIdx = 0;
+  function releaseResult(){
+    $('result').style.display = 'none';
+    const rv = $('resultVid'); rv.pause();
+    if (rv.getAttribute('src')) { URL.revokeObjectURL(rv.src); rv.removeAttribute('src'); try { rv.load(); } catch (e) {} }
+    const ri = $('resultImg');
+    if (ri.getAttribute('src')) { if (!rList.some(r => r.url === ri.src)) URL.revokeObjectURL(ri.src); ri.removeAttribute('src'); }
+    rList.forEach(r => URL.revokeObjectURL(r.url)); rList = [];
+    $('rskip').classList.remove('on');
+  }
+  function showResult(i){
+    if (!rList.length) return;
+    rIdx = ((i % rList.length) + rList.length) % rList.length;
+    $('resultImg').src = rList[rIdx].url; $('rName').textContent = rList[rIdx].name;
+  }
+  $('rPrev').addEventListener('click', () => showResult(rIdx - 1));
+  $('rNext').addEventListener('click', () => showResult(rIdx + 1));
   function handleFiles(list){
     const fsl = [...(list || [])], imgs = fsl.filter(f => f.type.startsWith('image'));
     if (recording || !fsl.length) return;
+    releaseResult(); resultBlob = null;
     bIdx = 0;
     if (imgs.length > 1) { batch = imgs; loadImage(imgs[0]); }
     else { batch = null; photoUI(); loadFile(fsl[0]); }
@@ -3159,6 +3190,7 @@ section.collapsed > :not(.sh){display:none !important}
   }
   function saveStill(){
     // render once at full size, without the before/after divider, then capture
+    releaseResult();
     exporting = true; if (perfScale < 1) { fullRes = true; setCanvasSize(); } try { draw(); } catch (e) {}
     canvas.toBlob(blob => {
       if (!blob) { status('Could not render the image.'); return; }
@@ -3202,8 +3234,9 @@ section.collapsed > :not(.sh){display:none !important}
   }
   const loadImg = f => new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => res(im); im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; });
   async function saveBatch(){
-    const list = batch.slice(), files = [], used = {};
+    const list = batch.slice(), files = [], used = {}, shots = [];
     let first = null;
+    releaseResult();
     setBusy(true); exporting = true; fullRes = true;
     try {
       for (let i = 0; i < list.length; i++) {
@@ -3219,13 +3252,15 @@ section.collapsed > :not(.sh){display:none !important}
         while (used[nm]) nm = base + '_' + (k++);
         used[nm] = 1;
         files.push({name: nm + '.png', data: new Uint8Array(await blob.arrayBuffer())});
+        shots.push({url: URL.createObjectURL(blob), name: nm + '.png', i});
       }
-    } finally { exporting = false; fullRes = false; setBusy(false); }
+    } finally { exporting = false; fullRes = false; setBusy(false); ['play', 'seek', 'mute'].forEach(id => $(id).disabled = true); }
     try { imgSrc = await loadImg(list[bIdx] || list[0]); setCanvasSize(); accFresh = true; imgDirty = true; } catch (e) {}
-    if (!files.length) { status('Could not render those photos.'); return; }
+    if (!files.length) { shots.forEach(r => URL.revokeObjectURL(r.url)); status('Could not render those photos.'); return; }
     resultBlob = makeZip(files); resultExt = 'zip'; fileName = 'crt-photos';
-    const ri = $('resultImg'); if (ri.src) URL.revokeObjectURL(ri.src);
-    ri.src = URL.createObjectURL(first); ri.style.display = 'block'; $('resultVid').style.display = 'none';
+    const ri = $('resultImg'); ri.style.display = 'block'; $('resultVid').style.display = 'none';
+    rList = shots; const at = shots.findIndex(r => r.i === bIdx);
+    showResult(at < 0 ? 0 : at); $('rskip').classList.toggle('on', shots.length > 1);
     $('result').style.display = 'block'; openExport(); $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
     $('saveNote').textContent = `${files.length} images · ZIP · ${(resultBlob.size / 1048576).toFixed(1)} MB`;
     status(`Done · ${files.length} photos in one ZIP`);
@@ -3363,7 +3398,7 @@ section.collapsed > :not(.sh){display:none !important}
       });
       if (!conv.isValid) { restore(); return false; }
       wcCancelled = false; wcBusy = true; accFresh = true; primeAvg = true; lastSrcTime = -1; started = true;
-      setBusy(true); $('result').style.display = 'none';
+      setBusy(true); releaseResult();
       status('Exporting…');
       conv.onProgress = p => { $('bar').firstElementChild.style.width = (p * 100) + '%'; status(`Exporting… ${Math.round(p * 100)}% · the picture runs fast and silent while it works; the file plays normally`); };
       const tStart = performance.now();
@@ -3394,7 +3429,7 @@ section.collapsed > :not(.sh){display:none !important}
     if (!mime) { status('No supported recording format in this browser.'); return; }
     ensureAudio();
     resultExt = ext; chunks = []; cancelled = false;
-    $('result').style.display = 'none';
+    releaseResult();
     fullRes = true; setCanvasSize();
     video.pause();
     video.loop = false;
@@ -3569,8 +3604,8 @@ section.collapsed > :not(.sh){display:none !important}
     window.claude.use('downloads').then(d => { downloads = d; }).catch(()=>{});
   }
   function closeResult(){
-    $('result').style.display = 'none'; $('saveNote').textContent = '';
-    const rv = $('resultVid'); rv.pause();
+    $('saveNote').textContent = '';
+    releaseResult();
   }
   $('dismiss').onclick = closeResult;
   $('save').onclick = async () => {
