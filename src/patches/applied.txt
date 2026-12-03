@@ -18,3 +18,4 @@
 018-crop-top-pattern-in-phosphor.py
 019-counter-before-load.py
 020-photo-counter-zeros.py
+021-skip-through-photos.py

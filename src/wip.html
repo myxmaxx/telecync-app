@@ -221,6 +221,16 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .chan{display:flex;align-items:center;gap:12px}
 .arrow{width:32px;height:32px;flex:0 0 auto;border-radius:50%;border:1px solid var(--edge);background:none;font-size:10px;cursor:pointer;display:grid;place-items:center;padding:0}
 .arrow:active{border-color:var(--osd);color:var(--osd)}
+.phbar{display:none;position:relative;height:14px;margin:2px 0 0;cursor:pointer}
+.phbar::before{content:'';position:absolute;left:0;right:0;top:6px;height:2px;background:#2a2b30}
+.phbar i{position:absolute;top:5.5px;height:3px;left:0;background:var(--osd);box-shadow:0 0 5px var(--osd);transition:left .25s ease,width .25s ease}
+.pskip{display:none;gap:8px;flex:0 0 auto}
+.pskip .arrow:disabled{opacity:.35;cursor:default}
+.viewer.multi #seek{display:none}
+.viewer.multi .phbar{display:block}
+.viewer.multi .srow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.viewer.multi .srow .status{flex:1;margin:0}
+.viewer.multi .pskip{display:flex}
 .pdisp{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;padding:10px 14px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .pdisp .n{font-size:28px;line-height:1}
 .pdisp .nm{font-size:15px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
@@ -398,9 +408,10 @@ section.collapsed > :not(.sh){display:none !important}
         <div class="win time" id="time" aria-label="--:-- / --:--"></div>
       </div>
       <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="Position">
+      <div class="phbar" id="phbar" aria-label="Which photo"><i></i></div>
       <button id="cancel" class="cancel" style="display:none">Cancel export</button>
       <div class="bar" id="bar"><i></i></div>
-      <div class="status" id="status"></div>
+      <div class="srow"><div class="status" id="status"></div><span class="pskip"><button class="arrow" id="phPrev" aria-label="Previous photo">&#9664;</button><button class="arrow" id="phNext" aria-label="Next photo">&#9654;</button></span></div>
     </div>
 
     <div id="patHold" hidden>
@@ -479,6 +490,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>3 Dec 2026 · Skip through photos</b>. Load several photos and you can now step through them: the ◀ ▶ buttons beside the status move to the previous and next photo, the counter reads 00:01 / 00:03 and so on, and the line under the buttons shows a lit section that slides along to the photo on screen (tap the line to jump). Skipping keeps the crop, so each photo is shown with the framing it will be saved with, and Save still renders them all into one ZIP.</li>
       <li><b>3 Dec 2026 · Photo counter</b>. With a photo loaded, the counter reads 00:00 / 00:00 rather than the dashes of an empty player.</li>
       <li><b>3 Dec 2026 · Counter before loading</b>. With nothing loaded, the time counter now shows --:-- / --:-- instead of a small empty box.</li>
       <li><b>2 Dec 2026 · Crop first, Pattern in Phosphor</b>. <b>Crop</b> now comes first in the panel, since the picture is cropped before the effects: the shapes and Zoom are always there, and Adjust position and Centre appear while cropping or zoomed in. <b>Pattern</b> (the phosphor mask) moves from the top of the panel to the top of Adjust &gt; Phosphor in the CRT group, next to the controls it affects; presets still set it.</li>
@@ -2769,11 +2781,11 @@ section.collapsed > :not(.sh){display:none !important}
     video.src = objURL; video.load();
     status('Loading…');
   }
-  function loadImage(f){
+  function loadImage(f, keepCrop){
     const url = URL.createObjectURL(f);
     const im = new Image();
     im.onload = () => {
-      imgSrc = im; accFresh = true; primeAvg = true; crop.z = 1; crop.cx = crop.cy = 0.5;
+      imgSrc = im; accFresh = true; primeAvg = true; if (!keepCrop) { crop.z = 1; crop.cx = crop.cy = 0.5; }
       if (hasVideo) { video.pause(); hasVideo = false; video.removeAttribute('src'); video.load(); }
       fileName = f.name.replace(/\.[^.]+$/, '') || 'photo';
       setCanvasSize();
@@ -2781,9 +2793,9 @@ section.collapsed > :not(.sh){display:none !important}
       $('fpsBox').hidden = true;
       $('export').disabled = false; $('exportLbl').textContent = batch ? `Save ${batch.length} images` : 'Save image';
       showTrim();
-      segSet($('time'), '00:00 / 00:00', 'time', 16); // a photo: loaded, but it doesn't run
+      if (batch) photoUI(); else segSet($('time'), '00:00 / 00:00', 'time', 16); // a photo: loaded, but it doesn't run
       $('result').style.display = 'none';
-      status(batch ? `${batch.length} photos loaded. Showing the first; Save applies the look to all of them.` : `${fileName}: ${im.naturalWidth}×${im.naturalHeight} photo`);
+      status(batch ? `${batch.length} photos · Save does all` : `${fileName}: ${im.naturalWidth}×${im.naturalHeight} photo`);
     };
     im.onerror = () => status('Could not open that image.');
     im.src = url;
@@ -2830,12 +2842,36 @@ section.collapsed > :not(.sh){display:none !important}
     status('This browser cannot play that video format. Try an MP4 (H.264).');
   });
   // several photos at once: preview the first, and Save renders every one with the current look into a ZIP
-  let batch = null;
+  let batch = null, bIdx = 0;
+  const pad2 = n => String(n).padStart(2, '0');
+  function photoUI(){
+    const v = document.querySelector('.viewer'), n = batch ? batch.length : 0;
+    v.classList.toggle('multi', n > 1);
+    if (n < 2) return;
+    const seg = $('phbar').firstElementChild;
+    seg.style.width = (100 / n) + '%'; seg.style.left = (bIdx * 100 / n) + '%';
+    $('phPrev').disabled = bIdx === 0; $('phNext').disabled = bIdx === n - 1;
+    segSet($('time'), `00:${pad2(bIdx + 1)} / 00:${pad2(n)}`, 'time', 16);
+  }
+  function showPhoto(i){
+    if (!batch || recording || exporting) return;
+    i = Math.max(0, Math.min(batch.length - 1, i));
+    if (i === bIdx) return;
+    bIdx = i; photoUI(); loadImage(batch[i], true);
+  }
+  $('phPrev').addEventListener('click', () => showPhoto(bIdx - 1));
+  $('phNext').addEventListener('click', () => showPhoto(bIdx + 1));
+  $('phbar').addEventListener('click', e => {
+    if (!batch) return;
+    const r = $('phbar').getBoundingClientRect();
+    showPhoto(Math.floor((e.clientX - r.left) / r.width * batch.length));
+  });
   function handleFiles(list){
     const fsl = [...(list || [])], imgs = fsl.filter(f => f.type.startsWith('image'));
     if (recording || !fsl.length) return;
+    bIdx = 0;
     if (imgs.length > 1) { batch = imgs; loadImage(imgs[0]); }
-    else { batch = null; loadFile(fsl[0]); }
+    else { batch = null; photoUI(); loadFile(fsl[0]); }
   }
   $('file').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
   const stage = $('stage'), drop = $('drop');
@@ -3185,14 +3221,14 @@ section.collapsed > :not(.sh){display:none !important}
         files.push({name: nm + '.png', data: new Uint8Array(await blob.arrayBuffer())});
       }
     } finally { exporting = false; fullRes = false; setBusy(false); }
-    try { imgSrc = await loadImg(list[0]); setCanvasSize(); accFresh = true; imgDirty = true; } catch (e) {}
+    try { imgSrc = await loadImg(list[bIdx] || list[0]); setCanvasSize(); accFresh = true; imgDirty = true; } catch (e) {}
     if (!files.length) { status('Could not render those photos.'); return; }
     resultBlob = makeZip(files); resultExt = 'zip'; fileName = 'crt-photos';
     const ri = $('resultImg'); if (ri.src) URL.revokeObjectURL(ri.src);
     ri.src = URL.createObjectURL(first); ri.style.display = 'block'; $('resultVid').style.display = 'none';
     $('result').style.display = 'block'; openExport(); $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
     $('saveNote').textContent = `${files.length} images · ZIP · ${(resultBlob.size / 1048576).toFixed(1)} MB`;
-    status('Done. The first photo is shown; Save gives you all of them in one ZIP.');
+    status(`Done · ${files.length} photos in one ZIP`);
   }
   // ---------- Fast export (WebCodecs, through Mediabunny) ----------
   // Decodes the clip, runs every frame through the same picture pipeline at the chosen frame rate, and encodes it
