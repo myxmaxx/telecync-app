@@ -16,3 +16,4 @@
 016-bayard.py
 017-drifting-stains.py
 018-crop-top-pattern-in-phosphor.py
+019-counter-before-load.py

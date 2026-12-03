@@ -479,6 +479,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>3 Dec 2026 · Counter before loading</b>. With nothing loaded, the time counter now shows --:-- / --:-- instead of a small empty box.</li>
       <li><b>2 Dec 2026 · Crop first, Pattern in Phosphor</b>. <b>Crop</b> now comes first in the panel, since the picture is cropped before the effects: the shapes and Zoom are always there, and Adjust position and Centre appear while cropping or zoomed in. <b>Pattern</b> (the phosphor mask) moves from the top of the panel to the top of Adjust &gt; Phosphor in the CRT group, next to the controls it affects; presets still set it.</li>
       <li><b>1 Dec 2026 · Sheet edges drift like dunes</b> (Film tab). On a clip the stains at the edges of the sheet now come and go: fine grains gather into a soft blob, it holds while creeping downwind, then breaks back into grain and blows away, while another forms somewhere new, about every 14 seconds. They are also gentler, at 60% of their earlier strength. On a photo they stay still.</li>
       <li><b>1 Dec 2026 · Bayard</b> (Film). Hippolyte Bayard's direct positives of 1839–40: writing paper darkened in the sun to chocolate brown, then bleached by the light in the camera. <b>Bayard paper</b> (Film tab): the colours of his own test sheet, from brown shadows to slate blue-grey and a pale lavender-grey, never black. <b>Paper texture</b>: faint cloudy unevenness and fibres, most visible in the darks. <b>Sheet edges</b>: a darker band round the sheet and soft stains towards the corners. His exposures took minutes, so the preset uses a very long exposure: moving things fade out and only what stays still remains (<b>Long exposure</b> now reaches about 8 s at full). <b>Develop and fade</b> (off in the preset): on a clip, the picture develops out of the dark at the start and fades into bare paper at the end.</li>
@@ -2558,6 +2559,8 @@ section.collapsed > :not(.sh){display:none !important}
   $('v_cropZ').value = crop.z.toFixed(2);
   [...$('crops').children].forEach(b => b.classList.toggle('on', b.dataset.v === crop.ar));
   cropExtras();
+  // the counter shows dashes before anything is loaded, rather than an empty box
+  segSet($('time'), '--:-- / --:--', 'time', 16);
 
   // ---------- Render loop ----------
   const t0 = performance.now();
