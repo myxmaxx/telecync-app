@@ -20,3 +20,9 @@
 020-photo-counter-zeros.py
 021-skip-through-photos.py
 022-photo-skip-tidy-and-reload-fix.py
+023-lossy-3gp.py
+024-3gp-motion.py
+025-3gp-caught-pixels-no-grid.py
+026-soft-caught-pixels.py
+027-caught-pixels-in-colour.py
+028-lossy-headroom.py
