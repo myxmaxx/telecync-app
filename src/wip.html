@@ -228,6 +228,7 @@ canvas#out{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .pskip .arrow:disabled{opacity:.35;cursor:default}
 .viewer.multi #seek{display:none}
 .viewer.multi .phbar{display:block}
+.phbar i{display:none}
 .viewer.multi .srow{display:flex;align-items:center;gap:8px;margin-top:8px}
 .viewer.multi .srow .status{flex:1;margin:0}
 .viewer.multi .pskip{display:flex}
@@ -494,6 +495,12 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>4 Dec 2026 · Cuts smear like movement</b>. Cut residue now smears the last shot out through the new one in the same way movement smears (the same soft blocks, blending and specks), easing off over a few frames, instead of dragging stiff block streaks. It is still its own control and works even with Motion blur and Pixel residue at 0.</li>
+      <li><b>4 Dec 2026 · Smeared cut residue; Green TV dropped</b>. At a cut, the blocks of the last shot now smear: they are dragged the way the new picture moves and run in streaks, or sag downwards on a still shot, like wet paint. The Green TV preset is gone (its controls are still in Adjust). With several photos loaded, the line under the buttons no longer shows a lit section.</li>
+      <li><b>4 Dec 2026 · Cut residue only at cuts</b>. It caught on moving heads; a cut is now judged from the whole picture changing, so movement never triggers it. The held blocks are grubbier: partly updated, noisy, and some clear a quarter at a time.</li>
+      <li><b>4 Dec 2026 · Cut residue</b> (Lossy tab). At a cut, blocks of the last shot now hang on and are replaced in patches over the next few frames, so the new shot builds up through a breaking grid, as on a 3G phone. 70 in the 3G preset; 0 for clean cuts, 100 for longer.</li>
+      <li><b>4 Dec 2026 · 3G and Pixel residue</b>. The 3GP preset is now called <b>3G</b>, and Breakup is now <b>Pixel residue</b>. Phone sensor is coarser: 70 now gives what 100 did (a rougher, noisier sensor), and 100 goes 30% further again.</li>
+      <li><b>4 Dec 2026 · Phone exposure</b> (Lossy tab). 3GP now meters each scene the way the phone did: bright scenes are turned down so faces keep their tone, while skies and white things still burn; dark scenes barely change. It takes a moment to settle after a cut, so a bright shot arrives burnt and settles. At 0 the exposure is fixed, as before. 70 in the 3GP preset.</li>
       <li><b>4 Dec 2026 · Room to push the Lossy controls</b>. The 3GP preset now sets Phone sensor, Dropped frames, Motion blur and Breakup to 70, which looks exactly as 100 did; turning them up to 100 pushes each about 30% further (a coarser, noisier sensor, about 9 frames a second, longer streaks, more breakup).</li>
       <li><b>4 Dec 2026 · Caught pixels in colour</b>. The pixels left behind in the 3GP smear could show as black or white specks; they now stay close to the colour round them, as slightly darker or lighter specks, and a cut no longer opens in a spray of specks from the last shot.</li>
       <li><b>4 Dec 2026 · Soft caught pixels</b>. The pixels left behind in the 3GP smear were hard little squares; they are now scaled up with the rest of the picture, so they are soft specks.</li>
@@ -765,7 +772,9 @@ section.collapsed > :not(.sh){display:none !important}
       ['phone',    'Phone sensor',       0, 1,   0.01],
       ['pdrop',    'Dropped frames',     0, 1,   0.01],
       ['pblur',    'Motion blur',        0, 1,   0.01],
-      ['pbrk',     'Breakup',            0, 1,   0.01],
+      ['pbrk',     'Pixel residue',      0, 1,   0.01],
+      ['pcut',     'Cut residue',        0, 1,   0.01],
+      ['pexp',     'Phone exposure',     0, 1,   0.01],
     ]],
     ['Sound', [
       ['sTape',    'Tape sound',         0, 1,   0.01],
@@ -783,7 +792,7 @@ section.collapsed > :not(.sh){display:none !important}
     ]],
   ];
   const defs = groups.flatMap(g => g[1]);
-  const Z = {curve:0,scan:0,lines:240,beam:.45,beamBloom:.5,hsoft:.3,mask:0,aberr:0,bloom:0,vignette:0,noise:0,jitter:0,roll:0,flicker:0,sat:1,bright:1,maskType:2,tint:0,ghost:0,interlace:0,soft:0,sharpen:0,frame:0,sepia:0,crawl:0,halation:0,converge:0,pitch:8,gap:.2,dotGlow:.35,zoom:1,panX:0,panY:0,dof:0,focus:.5,chroma:0,dotcrawl:0,tracking:0,dropout:0,shutter:0,bend:0,edgefocus:0,afterglow:0,tube:0,cool:0,corner:0,cyl:0,tilt:0,mbloom:0,nbeam:0,smear:0,split:0,echo:0,twitter:0,pal:0,overscan:0,rbloom:0,purity:0,haze:0,tone:0,clip:0,hotspot:0,expo:0,drift:0,keystone:0,judder:0,comp:0,grain:0,gsize:0,stock:0,reds:0,rolloff:0,fcon:0,fhal:0,weave:0,dens:0,mono:0,rev:0,bwfilt:0,sTape:0,sRoom:0,sFilm:0,sTube:0,vchroma:0,vcol:0,vstreak:0,gen:0,flag:0,wob:0,clog:0,abl:0,dline:0,tstart:0,tloss:0,plate:0,dexp:0,pdmg:0,lexp:0,paper:0,ptex:0,pedge:0,devf:0,phone:0,pdrop:0,pblur:0,pbrk:0};
+  const Z = {curve:0,scan:0,lines:240,beam:.45,beamBloom:.5,hsoft:.3,mask:0,aberr:0,bloom:0,vignette:0,noise:0,jitter:0,roll:0,flicker:0,sat:1,bright:1,maskType:2,tint:0,ghost:0,interlace:0,soft:0,sharpen:0,frame:0,sepia:0,crawl:0,halation:0,converge:0,pitch:8,gap:.2,dotGlow:.35,zoom:1,panX:0,panY:0,dof:0,focus:.5,chroma:0,dotcrawl:0,tracking:0,dropout:0,shutter:0,bend:0,edgefocus:0,afterglow:0,tube:0,cool:0,corner:0,cyl:0,tilt:0,mbloom:0,nbeam:0,smear:0,split:0,echo:0,twitter:0,pal:0,overscan:0,rbloom:0,purity:0,haze:0,tone:0,clip:0,hotspot:0,expo:0,drift:0,keystone:0,judder:0,comp:0,grain:0,gsize:0,stock:0,reds:0,rolloff:0,fcon:0,fhal:0,weave:0,dens:0,mono:0,rev:0,bwfilt:0,sTape:0,sRoom:0,sFilm:0,sTube:0,vchroma:0,vcol:0,vstreak:0,gen:0,flag:0,wob:0,clog:0,abl:0,dline:0,tstart:0,tloss:0,plate:0,dexp:0,pdmg:0,lexp:0,paper:0,ptex:0,pedge:0,devf:0,phone:0,pdrop:0,pblur:0,pbrk:0,pexp:0,pcut:0};
   const BASE = Z;
   const presets = {
     'Off':       {}, // every effect neutral: the plain picture
@@ -795,7 +804,6 @@ section.collapsed > :not(.sh){display:none !important}
     // digital tape, so no static or line wobble
     'DV':        {scan:.1,lines:480,beam:.5,beamBloom:.4,hsoft:.2,bloom:.25,vignette:.25,sat:1.25,bright:1.1,tube:.35,ghost:.35,interlace:.6,soft:.3,sharpen:1,echo:.5,split:.45,aberr:.25,twitter:.3,sTape:.25},
     'Old TV':    {curve:.6,scan:.8,lines:300,beam:.45,beamBloom:.5,hsoft:.4,aberr:.4,bloom:.35,vignette:.75,noise:.3,jitter:.25,roll:.35,flicker:.35,sat:.8,bright:1.3,converge:.45,halation:.2,chroma:.6,edgefocus:.55,afterglow:.25,tube:.5,smear:.75,pal:.6,overscan:.5,rbloom:.6,purity:.35,sTube:.5,abl:.65},
-    'Green':     {curve:.4,scan:1,lines:260,beam:.4,beamBloom:.6,hsoft:.3,bloom:.6,vignette:.5,noise:.06,jitter:.03,flicker:.1,sat:0,bright:1.5,tint:1,afterglow:.8},
     'Shadow Mask': {maskType:3,pitch:7,gap:.2,dotGlow:.35,mbloom:.45,bright:1.0,sat:1.15,beamBloom:.8,curve:.15,vignette:.3,halation:.15,converge:.15,edgefocus:.2,afterglow:.3,smear:.45},
     'Slot Mask':   {maskType:4,pitch:8,gap:.18,dotGlow:.4,mbloom:.4,bright:1.0,sat:1.15,beamBloom:.8,curve:.2,vignette:.35,halation:.18,converge:.2,edgefocus:.25,smear:.45},
     'Trinitron':   {maskType:5,pitch:6,gap:.15,dotGlow:.3,mbloom:.35,bright:1.0,sat:1.1,beamBloom:.8,curve:.2,cyl:1,vignette:.2,halation:.12,converge:.08,scan:.5,lines:288,crawl:.35,roll:.08,smear:.25},
@@ -822,8 +830,8 @@ section.collapsed > :not(.sh){display:none !important}
     'Art Film':    {grain:.6,gsize:.6,stock:.6,reds:.8,rolloff:.5,fcon:.25,fhal:.35,weave:.5,dens:.3,rev:.75,bwfilt:.5,soft:.45,vignette:.35,cool:.25,bloom:.1,judder:.5,sFilm:.7},
     // wet-plate tintype: blue-sensitive plate tones, sharp centre melting to the edges, a long exposure that
     // smears movement, and a faint second exposure from earlier in the clip; damage is left to Adjust
-    // early camera phone (mid-2000s 3GP video): tiny sensor, burnt cream-green sky, murky blacks, uneven frames
-    '3GP':         {phone:.7,pdrop:.7,pblur:.7,pbrk:.7,soft:.15},
+    // early camera phone (mid-2000s 3G phone video): tiny sensor, burnt cream-green sky, murky blacks, uneven frames
+    '3G':          {phone:.7,pdrop:.7,pblur:.7,pbrk:.7,pexp:.7,pcut:.7,soft:.15},
     'Tintype':     {plate:1,lexp:.45,dexp:.15,vignette:.55,edgefocus:.5,soft:.15,grain:.08,gsize:.2},
     // Bayard direct positive: brown-to-slate paper, misty, an exposure so long that moving things fade out,
     // paper fibres and stained edges; Develop and fade is left to Adjust
@@ -872,7 +880,7 @@ section.collapsed > :not(.sh){display:none !important}
     btn.addEventListener('click', e => { if (e.detail === 0) step(); });
     btn.addEventListener('contextmenu', e => e.preventDefault());
   }
-  const HELP = {"pblur": "With Phone sensor: moving things streak and turn see-through, as when a phone keeps its shutter open for most of each frame. Clips only.", "pbrk": "With Phone sensor: where the picture changes a lot it breaks into soft blocks that sharpen back over the next frames; parts that barely change are not updated at all, so they hold still. Clips only.", "phone": "An early camera phone: about 176 pixels across, scaled up soft. Exposed for the shadows, so darks go murky and bright skies burn out to a pale cream-green. Colour at about half. <b>From a real mid-2000s phone clip.</b>", "pdrop": "About 15 frames a second, with some frames held longer than others, so movement stutters unevenly, as when a phone drops frames. Clips only.", "paper": "Bayard's direct positive paper: chocolate-brown shadows turning slate blue-grey, pale lavender-grey lights, never black. <b>Colours from his own test sheet.</b>", "ptex": "The writing paper the picture sits in: faint cloudy unevenness and fibres, most visible in the darks.", "pedge": "A darker band round the sheet and soft stains towards the corners; the middle stays clean. On a clip the stains drift like dunes: they gather from fine grain, hold, then blow away while others form.", "devf": "On a clip: the picture develops out of the dark at the start and fades into bare paper at the end.", "plate": "A wet-plate tintype: the plate only sees blue light, so reds go dark and blues go pale, with brown shadows and highlights that stay a dull warm grey. <b>Tones taken from real plates.</b>", "dexp": "A second exposure on the same plate: a moment from a few seconds earlier in the clip shows through the darks (on a photo, a closer view of it). <b>Raise it for a stronger ghost.</b>", "pdmg": "The surface of a hand-poured plate: uneven blotches, dust and pale specks, fine scratches.", "lexp": "Long exposure: anything that moves smears and doubles, as when a plate takes seconds to expose. Still parts stay sharp. <b>Near full, moving things fade out altogether.</b>", "bright": "Overall brightness of the picture. <b>Raise it first on a dark clip.</b>", "sat": "How strong the colours are. <b>Lift it a little on dark or faded footage.</b>", "sepia": "Tints the picture brown like an old photograph.", "soft": "Blurs fine detail, as an old lens or a low-resolution source would.", "noise": "Fine moving snow over the picture, from a weak signal.", "vignette": "Darkens the corners and edges.", "scan": "How dark the gaps between the TV's lines are. <b>0 hides the lines.</b>", "lines": "How many lines make up the picture. Fewer lines look coarser and older.", "beam": "How thick each line is drawn.", "beamBloom": "Bright parts of a line swell thicker and dark parts thin out, as on a real tube.", "hsoft": "Softens each line along its length.", "nbeam": "Gives each line a rounded, glowing profile instead of a flat stripe.", "interlace": "Draws odd and even lines on alternate frames, so moving edges comb.", "twitter": "Fine horizontal detail flickers between lines, as on interlaced TV.", "crawl": "The lines slowly creep up the screen.", "pitch": "Size of the red, green and blue dots or stripes, in pixels on a 1080p screen.", "gap": "How much black sits between the coloured dots or stripes.", "dotGlow": "How much each coloured dot glows into its neighbours.", "mask": "How visible the fine dot or stripe pattern is.", "mbloom": "Bright areas glow over the pattern, so it fades where the picture is brightest.", "curve": "Bulges the picture like a curved glass tube.", "cyl": "Curves the screen side to side only, like a Trinitron.", "tilt": "Turns the picture slightly, as on a set that's out of adjustment.", "corner": "Rounds the corners of the picture.", "overscan": "Crops the edges, as TVs hid the edges of the picture behind the bezel.", "edgefocus": "Blurs the picture towards the edges, where an old tube loses focus.", "rbloom": "Bright scenes make the whole picture swell slightly larger.", "purity": "Faint patches of wrong colour, from a magnetised tube.", "frame": "Shows the edge of the screen as seen by a camcorder filming it.", "bloom": "Bright areas glow softly into their surroundings.", "halation": "A wide, faint glow round bright areas, from light scattering in the glass.", "afterglow": "Bright things leave a short fading trail as they move.", "tube": "Deepens the shadows and brightens the highlights. <b>Lower it if the shadows go black.</b>", "abl": "Bright scenes are dimmed overall, as a tube limits its own power. <b>Lower it if the shadows go black.</b>", "cool": "Makes white slightly blue, like older sets.", "aberr": "Coloured edges where red, green and blue don't line up, towards the sides.", "split": "Shifts red and blue sideways across the whole picture.", "echo": "A faint copy of every edge just to the right, from a reflection in the cable.", "sharpen": "A bright and dark outline along edges, from an over-sharpened signal.", "chroma": "Colour spreads sideways past the edges of things.", "smear": "Detail smears along each line, as on a soft analogue signal.", "converge": "The three colours don't quite land in the same place, so edges look doubled.", "ghost": "Moving things leave a faint trail.", "dotcrawl": "Crawling dots along colour edges and rainbows on fine detail, from composite video.", "pal": "Averages each line's colour with the one above, as PAL sets did.", "tracking": "The bottom few lines skew, and a band of torn, snowy picture drifts up and down.", "dropout": "Short white streaks where the tape's coating is missing.", "jitter": "Each line wobbles slightly sideways.", "roll": "A slightly brighter band drifts down the picture, shifting it sideways a little.", "flicker": "The brightness flickers.", "shutter": "A brighter band rolls through, as when a camera films a TV out of sync.", "bend": "Bursts of slipping blocks, shifting colour and rainbow bands, like circuit-bent video.", "vchroma": "Blotchy moving colour noise, worst in flat areas, as on VHS.", "vcol": "Colour sits slightly to the right of the detail and looks painted on loosely.", "vstreak": "Short horizontal streaks of noise.", "gen": "A copy of a copy: softer, faded colour, lifted blacks and more noise.", "flag": "The top of the picture bends sideways, as on a worn VHS.", "wob": "The whole picture sways gently from side to side, from an unsteady tape.", "clog": "Now and then the picture breaks into snow for a moment, then recovers.", "dline": "Thin bright lines where the tape is creased or flaked, a few frames at a time.", "tstart": "The start of the clip is crowded with dropouts and settles down after a few seconds, like a much-played tape.", "tloss": "Now and then the picture rolls, breaks up, loses colour and recovers, like a VCR losing tracking.", "haze": "A haze over everything in the colour of what's on screen. <b>Lower it for deeper, cleaner blacks.</b>", "tone": "Shadows lean teal and highlights amber. <b>Lower it if the picture looks cyan.</b>", "clip": "Bright areas burn out to flat colour.", "hotspot": "The middle of the picture is brighter than the edges, as on a cinema screen.", "expo": "Slowly brightens and darkens after cuts, like a camcorder adjusting. <b>Turn it down on dark clips.</b>", "drift": "Handheld sway and small shakes, with the focus sometimes hunting.", "keystone": "The picture is slightly skewed, as if filmed from off to one side.", "judder": "Movement stutters, as when 24 fps film is recorded at 25 or 30 fps.", "comp": "Flat dark areas break into blocks and bands, as in a small file.", "grain": "Film grain that changes every frame, strongest in the midtones.", "gsize": "From fine 35mm grain to clumpy Super 8.", "stock": "A drained film palette: steel blues, olive greens, cool shadows, cream highlights.", "reds": "Lets strong reds through the film colour.", "rolloff": "Highlights fade softly to white instead of clipping.", "fcon": "Contrast of the film.", "fhal": "A red-orange glow round bright areas, from light bouncing inside the film.", "weave": "The picture drifts slightly in the projector gate.", "dens": "The brightness flickers slightly from frame to frame.", "mono": "Black and white, with film's own balance of tones.", "rev": "A harsher black-and-white curve, like reversal film.", "bwfilt": "Darkens blue skies, like a yellow, orange or red filter on the lens.", "sTape": "Tape hiss and the hum of the machine.", "sRoom": "The echo of a cinema around the sound.", "sFilm": "The whirr and clatter of a projector.", "sTube": "The high whine and low hum of a TV tube."};
+  const HELP = {"pcut": "With Phone sensor: at a cut, the last shot smears out through the new one for a few frames, in the same way movement smears. Works on its own, whatever Motion blur and Pixel residue are set to. Clips only.", "pexp": "With Phone sensor: the phone meters each scene, so bright scenes are turned down and faces keep their tone, while skies and white things still burn. At 0 the exposure is fixed and bright scenes burn out. It takes a moment to catch up after a cut.", "pblur": "With Phone sensor: moving things streak and turn see-through, as when a phone keeps its shutter open for most of each frame. Clips only.", "pbrk": "With Phone sensor: where the picture changes a lot it breaks into soft blocks that sharpen back over the next frames; parts that barely change are not updated at all, so they hold still. Clips only.", "phone": "An early camera phone: about 176 pixels across, scaled up soft. Exposed for the shadows, so darks go murky and bright skies burn out to a pale cream-green. Colour at about half. <b>From a real mid-2000s phone clip.</b>", "pdrop": "About 15 frames a second, with some frames held longer than others, so movement stutters unevenly, as when a phone drops frames. Clips only.", "paper": "Bayard's direct positive paper: chocolate-brown shadows turning slate blue-grey, pale lavender-grey lights, never black. <b>Colours from his own test sheet.</b>", "ptex": "The writing paper the picture sits in: faint cloudy unevenness and fibres, most visible in the darks.", "pedge": "A darker band round the sheet and soft stains towards the corners; the middle stays clean. On a clip the stains drift like dunes: they gather from fine grain, hold, then blow away while others form.", "devf": "On a clip: the picture develops out of the dark at the start and fades into bare paper at the end.", "plate": "A wet-plate tintype: the plate only sees blue light, so reds go dark and blues go pale, with brown shadows and highlights that stay a dull warm grey. <b>Tones taken from real plates.</b>", "dexp": "A second exposure on the same plate: a moment from a few seconds earlier in the clip shows through the darks (on a photo, a closer view of it). <b>Raise it for a stronger ghost.</b>", "pdmg": "The surface of a hand-poured plate: uneven blotches, dust and pale specks, fine scratches.", "lexp": "Long exposure: anything that moves smears and doubles, as when a plate takes seconds to expose. Still parts stay sharp. <b>Near full, moving things fade out altogether.</b>", "bright": "Overall brightness of the picture. <b>Raise it first on a dark clip.</b>", "sat": "How strong the colours are. <b>Lift it a little on dark or faded footage.</b>", "sepia": "Tints the picture brown like an old photograph.", "soft": "Blurs fine detail, as an old lens or a low-resolution source would.", "noise": "Fine moving snow over the picture, from a weak signal.", "vignette": "Darkens the corners and edges.", "scan": "How dark the gaps between the TV's lines are. <b>0 hides the lines.</b>", "lines": "How many lines make up the picture. Fewer lines look coarser and older.", "beam": "How thick each line is drawn.", "beamBloom": "Bright parts of a line swell thicker and dark parts thin out, as on a real tube.", "hsoft": "Softens each line along its length.", "nbeam": "Gives each line a rounded, glowing profile instead of a flat stripe.", "interlace": "Draws odd and even lines on alternate frames, so moving edges comb.", "twitter": "Fine horizontal detail flickers between lines, as on interlaced TV.", "crawl": "The lines slowly creep up the screen.", "pitch": "Size of the red, green and blue dots or stripes, in pixels on a 1080p screen.", "gap": "How much black sits between the coloured dots or stripes.", "dotGlow": "How much each coloured dot glows into its neighbours.", "mask": "How visible the fine dot or stripe pattern is.", "mbloom": "Bright areas glow over the pattern, so it fades where the picture is brightest.", "curve": "Bulges the picture like a curved glass tube.", "cyl": "Curves the screen side to side only, like a Trinitron.", "tilt": "Turns the picture slightly, as on a set that's out of adjustment.", "corner": "Rounds the corners of the picture.", "overscan": "Crops the edges, as TVs hid the edges of the picture behind the bezel.", "edgefocus": "Blurs the picture towards the edges, where an old tube loses focus.", "rbloom": "Bright scenes make the whole picture swell slightly larger.", "purity": "Faint patches of wrong colour, from a magnetised tube.", "frame": "Shows the edge of the screen as seen by a camcorder filming it.", "bloom": "Bright areas glow softly into their surroundings.", "halation": "A wide, faint glow round bright areas, from light scattering in the glass.", "afterglow": "Bright things leave a short fading trail as they move.", "tube": "Deepens the shadows and brightens the highlights. <b>Lower it if the shadows go black.</b>", "abl": "Bright scenes are dimmed overall, as a tube limits its own power. <b>Lower it if the shadows go black.</b>", "cool": "Makes white slightly blue, like older sets.", "aberr": "Coloured edges where red, green and blue don't line up, towards the sides.", "split": "Shifts red and blue sideways across the whole picture.", "echo": "A faint copy of every edge just to the right, from a reflection in the cable.", "sharpen": "A bright and dark outline along edges, from an over-sharpened signal.", "chroma": "Colour spreads sideways past the edges of things.", "smear": "Detail smears along each line, as on a soft analogue signal.", "converge": "The three colours don't quite land in the same place, so edges look doubled.", "ghost": "Moving things leave a faint trail.", "dotcrawl": "Crawling dots along colour edges and rainbows on fine detail, from composite video.", "pal": "Averages each line's colour with the one above, as PAL sets did.", "tracking": "The bottom few lines skew, and a band of torn, snowy picture drifts up and down.", "dropout": "Short white streaks where the tape's coating is missing.", "jitter": "Each line wobbles slightly sideways.", "roll": "A slightly brighter band drifts down the picture, shifting it sideways a little.", "flicker": "The brightness flickers.", "shutter": "A brighter band rolls through, as when a camera films a TV out of sync.", "bend": "Bursts of slipping blocks, shifting colour and rainbow bands, like circuit-bent video.", "vchroma": "Blotchy moving colour noise, worst in flat areas, as on VHS.", "vcol": "Colour sits slightly to the right of the detail and looks painted on loosely.", "vstreak": "Short horizontal streaks of noise.", "gen": "A copy of a copy: softer, faded colour, lifted blacks and more noise.", "flag": "The top of the picture bends sideways, as on a worn VHS.", "wob": "The whole picture sways gently from side to side, from an unsteady tape.", "clog": "Now and then the picture breaks into snow for a moment, then recovers.", "dline": "Thin bright lines where the tape is creased or flaked, a few frames at a time.", "tstart": "The start of the clip is crowded with dropouts and settles down after a few seconds, like a much-played tape.", "tloss": "Now and then the picture rolls, breaks up, loses colour and recovers, like a VCR losing tracking.", "haze": "A haze over everything in the colour of what's on screen. <b>Lower it for deeper, cleaner blacks.</b>", "tone": "Shadows lean teal and highlights amber. <b>Lower it if the picture looks cyan.</b>", "clip": "Bright areas burn out to flat colour.", "hotspot": "The middle of the picture is brighter than the edges, as on a cinema screen.", "expo": "Slowly brightens and darkens after cuts, like a camcorder adjusting. <b>Turn it down on dark clips.</b>", "drift": "Handheld sway and small shakes, with the focus sometimes hunting.", "keystone": "The picture is slightly skewed, as if filmed from off to one side.", "judder": "Movement stutters, as when 24 fps film is recorded at 25 or 30 fps.", "comp": "Flat dark areas break into blocks and bands, as in a small file.", "grain": "Film grain that changes every frame, strongest in the midtones.", "gsize": "From fine 35mm grain to clumpy Super 8.", "stock": "A drained film palette: steel blues, olive greens, cool shadows, cream highlights.", "reds": "Lets strong reds through the film colour.", "rolloff": "Highlights fade softly to white instead of clipping.", "fcon": "Contrast of the film.", "fhal": "A red-orange glow round bright areas, from light bouncing inside the film.", "weave": "The picture drifts slightly in the projector gate.", "dens": "The brightness flickers slightly from frame to frame.", "mono": "Black and white, with film's own balance of tones.", "rev": "A harsher black-and-white curve, like reversal film.", "bwfilt": "Darkens blue skies, like a yellow, orange or red filter on the lens.", "sTape": "Tape hiss and the hum of the machine.", "sRoom": "The echo of a cinema around the sound.", "sFilm": "The whirr and clatter of a projector.", "sTube": "The high whine and low hum of a TV tube."};
   let helpOpen = null;   // the one open explanation, if any
   // keep Sound last in the tab strip
   groups.push(groups.splice(groups.findIndex(g => g[0] === 'Sound'), 1)[0]);
@@ -960,10 +968,10 @@ section.collapsed > :not(.sh){display:none !important}
   const pBox = $('presets'), pNames = Object.keys(presets);
   // presets come in three groups; the arrows, swipe and dots step through the chosen group, and Off is 00 in each
   const GROUPS = {
-    CRT: ['CRT Lines', 'CRT TV', 'Ghost', 'Trinitron', 'Old TV', 'Console TV', 'Green', 'Shadow Mask', 'Slot Mask', 'Bent'],
+    CRT: ['CRT Lines', 'CRT TV', 'Ghost', 'Trinitron', 'Old TV', 'Console TV', 'Shadow Mask', 'Slot Mask', 'Bent'],
     Cam: ['Cam Rip', 'Telesync', 'DV', 'VHS', 'VHS Archive', 'Filmed TV'],
     Film: ['Film', 'Art Film', 'Tintype', 'Bayard'],
-    Lossy: ['3GP'],
+    Lossy: ['3G'],
   };
   let grp = 'CRT';
   try { const g = localStorage.getItem('crtGroup'); if (GROUPS[g]) grp = g; } catch (e) {}
@@ -2025,7 +2033,9 @@ section.collapsed > :not(.sh){display:none !important}
   uniform float plate, dexp, lexpK, dzoom, dmix; // tintype plate, double exposure, long exposure
   uniform sampler2D dblA, dblB; // two earlier frames of the clip for the double exposure, cross-faded by dmix
   uniform float paper, ptex, pedge, devf, vtime, vdur; // Bayard paper; clip time and length for Develop and fade
-  uniform float phone, pblur, pbrk; // Phone sensor (3GP), its motion blur and breakup
+  uniform float cutB; // Cut residue: just after a cut, how hard to smear (eases back to 0 over a few frames)
+  uniform float phone, pblur, pbrk, pcut; // Phone sensor (3G), its motion blur, pixel residue and cut residue
+  uniform float phK; // Phone exposure: the metered exposure for this scene (1 = fixed)
   // no sin(): phone GPUs lose precision on sin() of large values
   float hashA(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   float vnA(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -2050,7 +2060,7 @@ section.collapsed > :not(.sh){display:none !important}
   }
   vec3 phTone(vec3 lo){
     // exposed for the shadows: crushed darks, steep mids, over-exposed tops
-    vec3 a = pow(max((lo - 0.04) * 1.3, 0.0), vec3(1.25)) * 1.15;
+    vec3 a = pow(max((lo * phK - 0.04) * 1.3, 0.0), vec3(1.25)) * 1.15;
     // bright parts fade toward the burnt cream-green as they get brighter (233, 243, 215), never white;
     // where the sky still leaned blue, a pale cyan instead
     float yb = dot(a, vec3(0.299, 0.587, 0.114));
@@ -2063,10 +2073,20 @@ section.collapsed > :not(.sh){display:none !important}
     float y = dot(a, vec3(0.299, 0.587, 0.114));
     return y + (a - y) * (0.55 + 0.25 * clamp((a.g - a.r) * 4.0, 0.0, 1.0));
   }
+  float blkD(vec2 bi, vec2 bs){
+    // how much one block changed since the last frame: its new picture against the old, block means
+    vec2 bc = (bi + 0.5) * bs;
+    vec3 cm = phTone(phCell(bc, bs * 0.6));
+    vec3 pm = 0.25 * (texture2D(prev, vec2(bc.x - bs.x * 0.25, 1.0 - bc.y + bs.y * 0.25)).rgb + texture2D(prev, vec2(bc.x + bs.x * 0.25, 1.0 - bc.y + bs.y * 0.25)).rgb
+                    + texture2D(prev, vec2(bc.x - bs.x * 0.25, 1.0 - bc.y - bs.y * 0.25)).rgb + texture2D(prev, vec2(bc.x + bs.x * 0.25, 1.0 - bc.y - bs.y * 0.25)).rgb);
+    return dot(abs(cm - pm), vec3(1.0 / 3.0));
+  }
   void main(){
     vec3 c = srcT(uv).rgb;
     // sensor pixels across: the picture's own width at 0, 150 at 1 (70 on the slider), about 115 at 1.43 (100)
-    float phX = phone <= 1.0 ? mix(accRes.x, 150.0, phone) : 150.0 / (1.0 + 0.7 * (phone - 1.0));
+    // 70 on the slider now gives what 100 did (about 115 across); 100 is about 88
+    float phE = phone / 0.7;
+    float phX = phE <= 1.0 ? mix(accRes.x, 150.0, phE) : 150.0 / (1.0 + 0.7 * (phE - 1.0));
     if (phone > 0.0) {
       // phone sensor (3GP): about 176 pixels across at full, scaled back up smoothly, so detail smears
       float nx = phX; // 176 recorded, softened again by the upscale
@@ -2082,7 +2102,7 @@ section.collapsed > :not(.sh){display:none !important}
       vec2 np = uv * cells * 1.3, sd = floor(vtime * 15.0) * vec2(17.0, 31.0);
       vec2 n1 = mat2(0.857, 0.515, -0.515, 0.857) * np + sd, n2 = mat2(0.276, 0.961, -0.961, 0.276) * np * 0.79 + sd.yx;
       vec3 nz = vec3(vnA(n1) + vnA(n2), vnA(n1 + 7.3) + vnA(n2 + 5.1), vnA(n1 + 13.1) + vnA(n2 + 9.7)) * 0.5;
-      a += (nz - 0.5) * 0.15 * (1.0 + 0.7 * max(0.0, phone - 1.0)) * (1.0 - y);
+      a += (nz - 0.5) * 0.15 * (1.0 + 0.7 * max(0.0, phE - 1.0)) * (1.0 - y);
       c = clamp(mix(srcT(uv).rgb, a, min(phone, 1.0)), 0.0, 1.0);
     }
     if (tvs > 0.0) {
@@ -2223,7 +2243,9 @@ section.collapsed > :not(.sh){display:none !important}
       c = mix(c, bare, fd * devf);
     }
     vec3 p = texture2D(prev, vec2(uv.x, 1.0 - uv.y)).rgb;
-    if (first < 0.5 && phone > 0.0 && pbrk > 0.0) {
+    // after a cut, Pixel residue and Motion blur run at least as hard as Cut residue asks
+    float pbrkE = max(pbrk, cutB), pblurE = max(pblur, cutB);
+    if (first < 0.5 && phone > 0.0 && pbrkE > 0.0) {
       // breakup: the phone sends only the blocks that changed (4 sensor pixels, about 1/60 of the width).
       // A block that hardly changed keeps the old picture, noise and all; one that changed a lot arrives flat
       // and part-way to the old picture, and sharpens over the next frames
@@ -2239,10 +2261,10 @@ section.collapsed > :not(.sh){display:none !important}
       vec2 eb = min(fract(uv / bs), 1.0 - fract(uv / bs));
       float fe = smoothstep(0.0, 0.3, min(eb.x, eb.y));
       // a block that hardly changed mostly keeps the old picture, but creeps towards the new one so nothing sticks
-      if (d < 0.025 * pbrk) c = mix(c, p, min(0.9, 0.7 * pbrk));
+      if (d < 0.025 * pbrkE) c = mix(c, p, min(0.9, 0.7 * pbrkE));
       else {
         // the old picture shows through only as a limited difference, so blocks keep the picture's colour
-        c = mix(c, mix(mix(cm, c, 0.4), c + clamp(p - c, -0.12, 0.12), 0.2), clamp((d - 0.06) / 0.14, 0.0, 1.0) * 0.55 * pbrk * (0.6 + 0.4 * fe));
+        c = mix(c, mix(mix(cm, c, 0.4), c + clamp(p - c, -0.12, 0.12), 0.2), clamp((d - 0.06) / 0.14, 0.0, 1.0) * 0.55 * pbrkE * (0.6 + 0.4 * fe));
         // caught pixels: now and then a sensor pixel or two, or a whole block, misses the update and stays
         // behind as a speck of the old picture inside the moving part; chosen afresh on each new frame
         float fr = floor(vtime * 15.0);
@@ -2251,10 +2273,10 @@ section.collapsed > :not(.sh){display:none !important}
         vec4 ck;
         for (int k = 0; k < 4; k++) {
           vec2 cl = ci + vec2(mod(float(k), 2.0), floor(float(k) / 2.0));
-          ck[k] = step(hashA(cl + fr * vec2(3.1, 7.7)), 0.03 * pbrk) * step(hashA(floor(cl / 2.0) + fr * vec2(5.3, 1.9) + 40.0), 0.6);
+          ck[k] = step(hashA(cl + fr * vec2(3.1, 7.7)), 0.03 * pbrkE) * step(hashA(floor(cl / 2.0) + fr * vec2(5.3, 1.9) + 40.0), 0.6);
         }
         float catchP = mix(mix(ck.x, ck.y, cf.x), mix(ck.z, ck.w, cf.x), cf.y);
-        float catchB = step(hashA(floor(uv / bs) + fr * vec2(11.3, 2.7) + 90.0), 0.015 * pbrk);
+        float catchB = step(hashA(floor(uv / bs) + fr * vec2(11.3, 2.7) + 90.0), 0.015 * pbrkE);
         // a caught pixel is a stale version of the same area: it keeps only a limited difference from the new
         // picture, so it reads as a darker or lighter speck in the picture's own colour; after a cut, few are caught
         vec3 stale = c + clamp(p - c, -0.16, 0.16);
@@ -2262,7 +2284,7 @@ section.collapsed > :not(.sh){display:none !important}
       }
     }
     // motion blur: the shutter stays open most of the frame, so movement streaks
-    if (first < 0.5 && phone > 0.0 && pblur > 0.0) c = mix(c, p, 0.4 * pblur);
+    if (first < 0.5 && phone > 0.0 && pblurE > 0.0) c = mix(c, p, min(0.75, 0.4 * pblurE));
     vec3 o = first > 0.5 ? c : mix(c, p, ghost * 0.8);
     if (first < 0.5 && lexpK > 0.0) {
       // long exposure: the plate gathers light for seconds, so the picture is the average of that time and
@@ -2318,7 +2340,19 @@ section.collapsed > :not(.sh){display:none !important}
   function mkProg(f){ const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
   // Everything on the GPU is built by initGL(), so it can be rebuilt if the browser resets WebGL
   // (phones do this under memory pressure, e.g. while recording an export); without that the picture froze.
-  let prog, progAcc, progAvg, tex, otex, acc, U, UA, UV, avg, avgS, avgN, avgCur = 0, avgSCur = 0, lastAvgT = 0, lastJud = -1, lastDrop = -9;
+  let prog, progAcc, progAvg, tex, otex, acc, U, UA, UV, avg, avgS, avgN, avgCur = 0, avgSCur = 0, lastAvgT = 0, lastJud = -1, lastDrop = -9, phKv = 1, phKt = -1, cutAge = 99, cutThumb = null;
+  // phone exposure meter: a 16x12 copy of each new frame, its brightness weighted to the middle
+  const phM = document.createElement('canvas'); phM.width = 16; phM.height = 12;
+  const phMx = phM.getContext('2d', {willReadFrequently: true});
+  const phW = (() => { const w = []; for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) w.push(Math.exp(-(((x - 7.5) / 6.5) ** 2 + ((y - 5.5) / 5) ** 2))); return w; })();
+  function phMeter(img){
+    try {
+      phMx.drawImage(img, 0, 0, 16, 12);
+      const d = phMx.getImageData(0, 0, 16, 12).data; let sL = 0, sW = 0;
+      for (let i = 0; i < 192; i++) { const L = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255; sL += L * phW[i]; sW += phW[i]; }
+      return sL / sW;
+    } catch (e) { return -1; }
+  }
   const UN = ['dline','tstart','tloss','abl','cyl','tilt','mbloom','nbeam','vchroma','vstreak','gen','flag','wob','clog','grain','gsize','stock','reds','rolloff','fcon','fhal','weave','dens','mono','rev','bwfilt','haze','tone','clip','hotspot','expo','drift','keystone','twitter','pal','overscan','rbloom','purity','split','echo','smear','tube','cool','corner','afterglow','edgefocus','dotcrawl','tracking','dropout','shutter','bend','halation','converge','crawl','zoom','panX','panY','dof','focus','pitch','gap','dotGlow','beam','beamBloom','hsoft','curve','scan','lines','mask','aberr','bloom','vignette','noise','jitter','roll','flicker','sat','bright','maskType','tint','interlace','soft','sharpen','frame','sepia','pdmg'];
   function initGL(){
     prog = mkProg(fs); progAcc = mkProg(fsAcc); progAvg = mkProg(fsAvg);
@@ -2337,7 +2371,7 @@ section.collapsed > :not(.sh){display:none !important}
     avgN = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([118, 118, 118, 46])); // neutral mid grey for preset tiles (alpha: its linear light)
     UV = {}; ['src','prev','k'].forEach(n => UV[n] = gl.getUniformLocation(progAvg, n));
     U = {}; ['tex','texPrev','res','time','orig','osdTex','avgTex','avgSTex','splitX','lite','vt','dlTex','dlOn','tdmg'].concat(UN).forEach(n => U[n] = gl.getUniformLocation(prog, n));
-    UA = {}; ['src','prev','ghost','first','chroma','glowK','tvs','pal','comp','accRes','vcol','srcIn','plate','dexp','lexpK','dzoom','dmix','dblA','dblB','paper','ptex','pedge','devf','vtime','vdur','phone','pblur','pbrk'].forEach(n => UA[n] = gl.getUniformLocation(progAcc, n));
+    UA = {}; ['src','prev','ghost','first','chroma','glowK','tvs','pal','comp','accRes','vcol','srcIn','plate','dexp','lexpK','dzoom','dmix','dblA','dblB','paper','ptex','pedge','devf','vtime','vdur','phone','pblur','pbrk','phK','pcut','cutB'].forEach(n => UA[n] = gl.getUniformLocation(progAcc, n));
   }
   function mkTex(){
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -2557,7 +2591,7 @@ section.collapsed > :not(.sh){display:none !important}
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, v.src);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, v.src);
     gl.uniform1i(UA.src, 0); gl.uniform1i(UA.prev, 1);
-    gl.uniform1f(UA.ghost, 0); gl.uniform1f(UA.chroma, S.chroma || 0); gl.uniform1f(UA.first, 1); gl.uniform3f(UA.glowK, 0, 0, 0); gl.uniform1f(UA.pal, S.pal || 0); gl.uniform1f(UA.vcol, S.vcol || 0); gl.uniform1f(UA.comp, S.comp || 0); gl.uniform2f(UA.accRes, SWW, SWH); gl.uniform2f(UA.srcIn, 0, 0); gl.uniform1f(UA.plate, S.plate || 0); gl.uniform1f(UA.dexp, 0); gl.uniform1f(UA.lexpK, 0); gl.uniform1f(UA.dzoom, 1); gl.uniform1f(UA.dmix, 0); gl.uniform1f(UA.paper, S.paper || 0); gl.uniform1f(UA.ptex, S.ptex || 0); gl.uniform1f(UA.pedge, S.pedge || 0); gl.uniform1f(UA.devf, 0); gl.uniform1f(UA.vdur, 0); gl.uniform1f(UA.phone, (S.phone || 0) / 0.7); gl.uniform1f(UA.vtime, 0); gl.uniform1f(UA.pblur, 0); gl.uniform1f(UA.pbrk, 0); gl.uniform1f(UA.tvs, tvSigma(S.smear || 0, v.vw / v.vh) * (v === views.crop ? v.w / v.vw : 1));
+    gl.uniform1f(UA.ghost, 0); gl.uniform1f(UA.chroma, S.chroma || 0); gl.uniform1f(UA.first, 1); gl.uniform3f(UA.glowK, 0, 0, 0); gl.uniform1f(UA.pal, S.pal || 0); gl.uniform1f(UA.vcol, S.vcol || 0); gl.uniform1f(UA.comp, S.comp || 0); gl.uniform2f(UA.accRes, SWW, SWH); gl.uniform2f(UA.srcIn, 0, 0); gl.uniform1f(UA.plate, S.plate || 0); gl.uniform1f(UA.dexp, 0); gl.uniform1f(UA.lexpK, 0); gl.uniform1f(UA.dzoom, 1); gl.uniform1f(UA.dmix, 0); gl.uniform1f(UA.paper, S.paper || 0); gl.uniform1f(UA.ptex, S.ptex || 0); gl.uniform1f(UA.pedge, S.pedge || 0); gl.uniform1f(UA.devf, 0); gl.uniform1f(UA.vdur, 0); gl.uniform1f(UA.phone, (S.phone || 0) / 0.7); gl.uniform1f(UA.vtime, 0); gl.uniform1f(UA.pblur, 0); gl.uniform1f(UA.pbrk, 0); gl.uniform1f(UA.phK, 1); gl.uniform1f(UA.pcut, 0); gl.uniform1f(UA.cutB, 0); gl.uniform1f(UA.tvs, tvSigma(S.smear || 0, v.vw / v.vh) * (v === views.crop ? v.w / v.vw : 1));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // pass 2: the CRT shader; for the crop only the centre of the virtual screen is drawn
     gl.useProgram(prog);
@@ -2753,8 +2787,8 @@ section.collapsed > :not(.sh){display:none !important}
     const platev = showOrig ? 0 : (P.plate || 0), dexpv = showOrig ? 0 : (P.dexp || 0), lexpv = showOrig ? 0 : (P.lexp || 0);
     const paperv = showOrig ? 0 : (P.paper || 0), ptexv = showOrig ? 0 : (P.ptex || 0), pedgev = showOrig ? 0 : (P.pedge || 0), devfv = showOrig ? 0 : (P.devf || 0);
     // Lossy controls: 70 on the slider gives the measured look, 100 is 30% more
-    const phonev = showOrig ? 0 : (P.phone || 0) / 0.7, pblurv = showOrig ? 0 : (P.pblur || 0) / 0.7, pbrkv = showOrig ? 0 : (P.pbrk || 0) / 0.7;
-    const passKey = chroma + '|' + smear + '|' + palv + '|' + compv + '|' + vcolv + '|' + platev + '|' + dexpv + '|' + paperv + '|' + ptexv + '|' + pedgev + '|' + devfv + '|' + phonev + '|' + pblurv + '|' + pbrkv;
+    const phonev = showOrig ? 0 : (P.phone || 0) / 0.7, pblurv = showOrig ? 0 : (P.pblur || 0) / 0.7, pbrkv = showOrig ? 0 : (P.pbrk || 0) / 0.7, pcutv = showOrig ? 0 : (P.pcut || 0) / 0.7;
+    const passKey = chroma + '|' + smear + '|' + palv + '|' + compv + '|' + vcolv + '|' + platev + '|' + dexpv + '|' + paperv + '|' + ptexv + '|' + pedgev + '|' + devfv + '|' + phonev + '|' + pblurv + '|' + pbrkv + '|' + (P.pexp || 0) + '|' + (P.pcut || 0);
     if (passKey !== lastChroma) { lastChroma = passKey; changed = true; accFresh = true; }
     // afterglow keeps decaying on a real tube even when the picture stops (pause, end of a seek),
     // so keep running pass 1 for a moment after the last new frame until the trail has faded out
@@ -2786,6 +2820,29 @@ section.collapsed > :not(.sh){display:none !important}
         srcW = up.videoWidth || up.naturalWidth || up.displayWidth || up.width || canvas.width;
         srcH = up.videoHeight || up.naturalHeight || up.displayHeight || up.height || canvas.height;
       }
+      // phone exposure: meter the new picture; the exposure eases towards it over about a quarter of a second
+      // of the clip's own time (photos and fresh starts take it at once). 70 on the slider = (0.30 / brightness)^0.5
+      if (P.pexp > 0 && P.phone > 0 && up && !showOrig) {
+        const m = phMeter(up);
+        if (m >= 0) {
+          const target = Math.min(1.3, Math.max(0.6, Math.pow(0.30 / Math.max(m, 0.02), 0.5 * P.pexp / 0.7)));
+          const tn = hasVideo ? (vf ? vf.t : video.currentTime) : -1;
+          if (accFresh || !hasVideo || phKt < 0 || tn < phKt || tn - phKt > 1) phKv = target;
+          else phKv += (target - phKv) * (1 - Math.exp(-(tn - phKt) / 0.25));
+          phKt = tn;
+        }
+      } else { phKv = 1; phKt = -1; }
+      // cut detector for Cut residue: compare a 16x12 copy of the new frame with the last; a big change over the
+      // whole picture is a cut. Counted in new frames, so playback and export match
+      if (P.pcut > 0 && P.phone > 0 && up && hasVideo && !showOrig) {
+        try {
+          phMx.drawImage(up, 0, 0, 16, 12);
+          const d = phMx.getImageData(0, 0, 16, 12).data, th = new Float32Array(192); let diff = 0;
+          for (let i = 0; i < 192; i++) { th[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255; if (cutThumb) diff += Math.abs(th[i] - cutThumb[i]); }
+          if (cutThumb && !accFresh && diff / 192 > 0.15) cutAge = 0; else cutAge++;
+          cutThumb = th;
+        } catch (e) { cutAge = 99; }
+      } else { cutAge = 99; cutThumb = null; }
       const prev = acc[accCur], next = acc[1 - accCur];
       gl.useProgram(progAcc);
       gl.bindFramebuffer(gl.FRAMEBUFFER, next.f);
@@ -2800,7 +2857,9 @@ section.collapsed > :not(.sh){display:none !important}
       gl.uniform1f(UA.lexpK, lt > 0 ? Math.exp(-dt / lt) : 0);
       gl.uniform1f(UA.plate, platev); gl.uniform1f(UA.dexp, dexpv);
       gl.uniform1f(UA.paper, paperv); gl.uniform1f(UA.ptex, ptexv); gl.uniform1f(UA.pedge, pedgev); gl.uniform1f(UA.devf, devfv);
-      gl.uniform1f(UA.phone, phonev); gl.uniform1f(UA.pblur, pblurv); gl.uniform1f(UA.pbrk, pbrkv);
+      gl.uniform1f(UA.phone, phonev); gl.uniform1f(UA.pblur, pblurv); gl.uniform1f(UA.pbrk, pbrkv); gl.uniform1f(UA.phK, phKv); gl.uniform1f(UA.pcut, 0);
+      // Cut residue: full strength on the cut, easing back over about 6 frames at 70 (8 at 100)
+      { const cv = showOrig ? 0 : (P.pcut || 0) / 0.7, n = 3 + 3 * cv; gl.uniform1f(UA.cutB, cv * Math.max(0, 1 - cutAge / n)); }
       gl.uniform1f(UA.vtime, hasVideo ? (vf ? vf.t : video.currentTime) : 0);
       gl.uniform1f(UA.vdur, hasVideo && isFinite(video.duration) ? video.duration : 0);
       const dct = hasVideo ? (vf ? vf.t : video.currentTime) : 0;
@@ -2827,7 +2886,7 @@ section.collapsed > :not(.sh){display:none !important}
           gl.uniform1f(UA.first, 1); gl.uniform1f(UA.ghost, 0); gl.uniform1f(UA.chroma, 0); gl.uniform1f(UA.tvs, 0);
           gl.uniform1f(UA.pal, 0); gl.uniform1f(UA.vcol, 0); gl.uniform1f(UA.comp, 0); gl.uniform3f(UA.glowK, 0, 0, 0);
           gl.uniform1f(UA.plate, 0); gl.uniform1f(UA.dexp, 0); gl.uniform1f(UA.lexpK, 0);
-          gl.uniform1f(UA.paper, 0); gl.uniform1f(UA.ptex, 0); gl.uniform1f(UA.pedge, 0); gl.uniform1f(UA.devf, 0); gl.uniform1f(UA.phone, 0); gl.uniform1f(UA.pblur, 0); gl.uniform1f(UA.pbrk, 0);
+          gl.uniform1f(UA.paper, 0); gl.uniform1f(UA.ptex, 0); gl.uniform1f(UA.pedge, 0); gl.uniform1f(UA.devf, 0); gl.uniform1f(UA.phone, 0); gl.uniform1f(UA.pblur, 0); gl.uniform1f(UA.pbrk, 0); gl.uniform1f(UA.pcut, 0); gl.uniform1f(UA.cutB, 0);
           const into = fresh ? [2, 3] : [2 + (1 - dblCur)];
           into.forEach(k => {
             gl.bindFramebuffer(gl.FRAMEBUFFER, acc[k].f);

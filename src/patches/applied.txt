@@ -26,3 +26,9 @@
 026-soft-caught-pixels.py
 027-caught-pixels-in-colour.py
 028-lossy-headroom.py
+029-phone-exposure.py
+030-3g-pixel-residue-coarser.py
+031-cut-residue.py
+032-cut-residue-fixes.py
+033-smear-drop-green-tv-plain-line.py
+034-cut-residue-as-motion.py
