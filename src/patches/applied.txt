@@ -32,3 +32,5 @@
 032-cut-residue-fixes.py
 033-smear-drop-green-tv-plain-line.py
 034-cut-residue-as-motion.py
+035-phone-mic.py
+036-datamosh.py
