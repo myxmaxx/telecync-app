@@ -18,7 +18,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install SVG renderer
         run: sudo apt-get update -q && sudo apt-get install -y -q librsvg2-bin
       - name: Apply new patches to the WIP page
@@ -37,9 +37,9 @@ jobs:
             git commit -m "Apply patches"
             git push
           fi
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
