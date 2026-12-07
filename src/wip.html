@@ -499,6 +499,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Log: fast export reason</b>. When the fast export gives up, the Log now records why straight away, with where the error came from.</li>
       <li><b>7 Dec 2026 · Log</b>. A new <b>Log</b> section at the bottom keeps a record, on this device only, of exports (fast or real time, and why), Depth of field, graphics problems and any errors. <b>Send log</b> opens a new GitHub issue with it filled in, plus the app version, browser, screen and settings; nothing is sent until you press Submit there. <b>Copy</b> puts the same text on the clipboard.</li>
       <li><b>7 Dec 2026 · 3G sound</b>. The 3G preset’s Phone mic comes down from 70 to 5.</li>
       <li><b>7 Dec 2026 · Export diagnostics</b>. If the fast export gives up and the clip is recorded in real time instead, the finished message now says so and why. The export summary (size, time, Depth of field speed) is kept after saving, next to “Saved as”.</li>
@@ -4083,7 +4084,7 @@ TCL.add('open', 'page opened');
   async function wcExport(){
     wcWhy = '';
     if (!srcFile || !window.VideoEncoder || !window.VideoDecoder || !window.VideoFrame || !window.OfflineAudioContext) { wcWhy = !srcFile ? 'no source file' : 'no WebCodecs in this browser'; return false; }
-    try { MB = MB || await import(MB_URL); } catch (e) { wcWhy = 'Mediabunny didn’t load'; return false; }
+    try { MB = MB || await import(MB_URL); } catch (e) { wcWhy = 'Mediabunny didn’t load (' + (e && e.message || e) + ')'; return false; }
     const fps = +$('fpsSel').value || 30, end = trimB === null ? video.duration : trimB;
     let input = null, fx = null, started = false;
     const restore = () => {
@@ -4183,7 +4184,8 @@ TCL.add('open', 'page opened');
       const cancelled = wcCancelled || (MB && e instanceof MB.ConversionCanceledError);
       restore();
       if (cancelled) { status('Export cancelled.'); return true; }
-      wcWhy = (started ? 'stopped: ' : 'didn’t start: ') + (e && e.message || e);
+      wcWhy = (started ? 'stopped: ' : 'didn’t start: ') + (e && e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e && e.message || e)
+        + (e && e.stack ? ' @ ' + String(e.stack).split('\n').slice(1, 3).map(l => l.trim().replace(/https?:\/\/[^ )]*\//g, '')).join(' < ') : '');
       if (started) status('Fast export stopped (' + (e && e.message || e) + '). Recording in real time instead…');
       return false;
     }
@@ -4193,6 +4195,7 @@ TCL.add('open', 'page opened');
     if (!hasVideo && imgSrc) { if (batch && batch.length > 1) saveBatch(); else saveStill(); return; }
     if (!hasVideo || recording) return;
     if (await wcExport()) return;
+    TCL.add('export', 'fast export gave up: ' + (wcWhy || 'no reason recorded') + ' · switching to real-time recording');
     if (!canvas.captureStream || !window.MediaRecorder) { status('This browser cannot record from a canvas. Try Chrome, Edge, Firefox or Safari 15+.'); return; }
     const [mime, ext] = pickMime();
     if (!mime) { status('No supported recording format in this browser.'); return; }
