@@ -34,3 +34,5 @@
 034-cut-residue-as-motion.py
 035-phone-mic.py
 036-datamosh.py
+037-vhs.py
+038-depth-of-field.py
