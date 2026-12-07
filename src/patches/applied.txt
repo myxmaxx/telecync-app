@@ -41,3 +41,4 @@
 041-lens-tab.py
 042-preset-tweaks.py
 043-phone-speed.py
+044-export-diagnostics.py

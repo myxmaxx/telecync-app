@@ -495,6 +495,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Export diagnostics</b>. If the fast export gives up and the clip is recorded in real time instead, the finished message now says so and why. The export summary (size, time, Depth of field speed) is kept after saving, next to “Saved as”.</li>
       <li><b>7 Dec 2026 · Faster Depth of field exports on phones</b>. The depth model times itself during an export: where it is slow, it works out the depth for 1 frame in 2, 3 or 4 (never less than about 8 times a second) and reuses it in between, with a fresh one at every cut. Fast machines still work it out for every frame. Without WebGPU it also works on a slightly smaller picture. After an export, the line under the video says how long the depth took and how often it ran.</li>
       <li><b>7 Dec 2026 · VHS Archive and Tintype</b>. VHS Archive gets the new tape look: Tape softness, Bright streaks and Dull whites at 70, Depth at 35. VHS’s Depth comes down from 70 to 35 too. Tintype’s Long exposure comes down from 45 to 35.</li>
       <li><b>7 Dec 2026 · Lens tab</b>. Depth of field, Focus point and Focus pull move from Cam Sync to a new <b>Lens</b> tab, shown in every group, so depth of field works with every look. Lens stays as it is when you change preset, like a lens staying on the camera; Reset turns it off.</li>
@@ -3758,7 +3759,8 @@ section.collapsed > :not(.sh){display:none !important}
   $('tOut').onclick = () => { const t = video.currentTime; if (t <= trimA + 0.2) { status('End needs to come after Start.'); return; } trimB = t; showTrim(); };
   $('tClr').onclick = () => { trimA = 0; trimB = null; showTrim(); };
   function fmt(s){ if(!isFinite(s)) return '--:--'; const m = Math.floor(s/60), r = Math.floor(s%60); return `${m}:${String(r).padStart(2,'0')}`; }
-  function status(t){ $('status').textContent = t; const live = hasVideo || !!imgSrc; $('led').classList.toggle('on', live); $('led').lastElementChild.textContent = live ? 'On' : 'Standby'; }
+  let lastInfo = '', wcWhy = '';   // the last export's summary; why the fast export gave up, if it did
+  function status(t){ if (lastInfo && /^Saved as /.test(t)) t += ' · ' + lastInfo; $('status').textContent = t; const live = hasVideo || !!imgSrc; $('led').classList.toggle('on', live); $('led').lastElementChild.textContent = live ? 'On' : 'Standby'; }
 
   // ---------- Export ----------
   let recording = false, recorder = null, chunks = [], resultBlob = null, resultExt = 'webm', cancelled = false;
@@ -4020,8 +4022,9 @@ section.collapsed > :not(.sh){display:none !important}
     };
   }
   async function wcExport(){
-    if (!srcFile || !window.VideoEncoder || !window.VideoDecoder || !window.VideoFrame || !window.OfflineAudioContext) return false;
-    try { MB = MB || await import(MB_URL); } catch (e) { return false; }
+    wcWhy = '';
+    if (!srcFile || !window.VideoEncoder || !window.VideoDecoder || !window.VideoFrame || !window.OfflineAudioContext) { wcWhy = !srcFile ? 'no source file' : 'no WebCodecs in this browser'; return false; }
+    try { MB = MB || await import(MB_URL); } catch (e) { wcWhy = 'Mediabunny didn’t load'; return false; }
     const fps = +$('fpsSel').value || 30, end = trimB === null ? video.duration : trimB;
     let input = null, fx = null, started = false;
     const restore = () => {
@@ -4041,10 +4044,10 @@ section.collapsed > :not(.sh){display:none !important}
     try {
       input = new MB.Input({source: new MB.BlobSource(srcFile), formats: MB.ALL_FORMATS});
       const vt = await input.getPrimaryVideoTrack();
-      if (!vt || !(await vt.canDecode())) { restore(); return false; }
+      if (!vt || !(await vt.canDecode())) { wcWhy = vt ? 'can’t decode this video' : 'no video track found'; restore(); return false; }
       const bitrate = Math.round(Math.min(20e6, Math.max(3e6, W * H * fps * 0.13)));
       const vcodec = await MB.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], {width: W, height: H, bitrate});
-      if (!vcodec) { restore(); return false; }
+      if (!vcodec) { wcWhy = 'no encoder for ' + W + '×' + H; restore(); return false; }
       const at = await input.getPrimaryAudioTrack();
       const fxOn = (P.sTape || 0) + (P.sRoom || 0) + (P.sFilm || 0) + (P.sTube || 0) + (P.pmic || 0) > 0;
       let audio = {discard: true};
@@ -4098,7 +4101,7 @@ section.collapsed > :not(.sh){display:none !important}
           process, processedWidth: W, processedHeight: H},
         audio,
       });
-      if (!conv.isValid) { restore(); return false; }
+      if (!conv.isValid) { wcWhy = 'conversion not valid' + (conv.discardedTracks && conv.discardedTracks.length ? ' (' + conv.discardedTracks.map(d => d.reason).join(', ') + ')' : ''); restore(); return false; }
       wcCancelled = false; wcBusy = true; accFresh = true; primeAvg = true; lastSrcTime = -1; started = true;
       setBusy(true); releaseResult();
       status('Exporting…');
@@ -4113,12 +4116,15 @@ section.collapsed > :not(.sh){display:none !important}
       $('result').style.display = 'block'; openExport(); $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
       $('saveNote').textContent = `${(resultBlob.size / 1048576).toFixed(1)} MB · MP4 · ${W}×${H}` +
         ((P.tdof || 0) > 0 && DA.st && DA.st.n ? ` · Depth: ${Math.round(DA.st.ms / DA.st.n)} ms (${DA.cpu ? 'processor' : 'graphics chip'}), ${DA.st.n >= DA.st.f ? 'every frame' : '1 frame in ' + Math.max(1, Math.round(DA.st.f / DA.st.n))}` : '');
-      status(`Done in ${Math.max(1, Math.round((performance.now() - tStart) / 1000))} s. Preview below, then save.`);
+      const secs = Math.max(1, Math.round((performance.now() - tStart) / 1000));
+      lastInfo = `done in ${secs} s · ` + $('saveNote').textContent;
+      status(`Done in ${secs} s. Preview below, then save.`);
       return true;
     } catch (e) {
       const cancelled = wcCancelled || (MB && e instanceof MB.ConversionCanceledError);
       restore();
       if (cancelled) { status('Export cancelled.'); return true; }
+      wcWhy = (started ? 'stopped: ' : 'didn’t start: ') + (e && e.message || e);
       if (started) status('Fast export stopped (' + (e && e.message || e) + '). Recording in real time instead…');
       return false;
     }
@@ -4160,7 +4166,8 @@ section.collapsed > :not(.sh){display:none !important}
       rv.style.display = 'block'; $('resultImg').style.display = 'none';
       $('result').style.display = 'block'; openExport(); $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
       $('saveNote').textContent = `${(resultBlob.size/1048576).toFixed(1)} MB · ${resultExt.toUpperCase()} · ${canvas.width}×${canvas.height}`;
-      status('Done. Preview below, then save.');
+      lastInfo = 'recorded in real time' + (wcWhy ? ' (fast export: ' + wcWhy + ')' : '') + ' · ' + $('saveNote').textContent;
+      status('Done (recorded in real time' + (wcWhy ? '; fast export: ' + wcWhy : '') + '). Preview below, then save.');
     };
     recording = true; setBusy(true);
     status('Recording… keep this tab open and visible.');
