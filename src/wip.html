@@ -388,6 +388,13 @@ section.collapsed > :not(.sh){display:none !important}
 #changelog summary{cursor:pointer;color:var(--mid);font-size:11px}
 #changelog ul{margin:8px 0 0;padding-left:16px}
 #changelog li{margin-bottom:6px}
+#fbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);max-width:720px}
+.fseg{font-size:11px;padding:4px 11px;color:var(--dim);border-color:var(--line)}
+.fseg.on{color:var(--fg);border-color:var(--edge)}
+.fseg.err:not(.on)::before{content:"";width:5px;height:5px;border-radius:50%;background:#ff5a48;box-shadow:0 0 5px #ff5a48}
+#changelog,#logBox,#about{border-top:0!important;margin-top:10px!important;padding-top:0!important}
+#changelog>summary,#logBox>summary,#about>summary{display:none}
+#changelog:not([open]),#logBox:not([open]),#about:not([open]){display:none}
 #about{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);line-height:1.6;max-width:720px}
 #about summary{cursor:pointer;color:var(--mid);font-size:11px}
 #about h3{font-size:11px;font-weight:500;color:var(--mid);margin:14px 0 4px}
@@ -527,9 +534,11 @@ section.collapsed > :not(.sh){display:none !important}
       </section>
     </aside>
   </div>
+  <div id="fbar"><button class="seg fseg" type="button" data-d="changelog">Changelog</button><button class="seg fseg" type="button" data-d="logBox" id="fLog">Log</button><button class="seg fseg" type="button" data-d="about">Privacy</button></div>
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Footer</b>. Changelog, Log and Privacy now sit on one line as small pills; tap one to open its drawer underneath. The Log pill shows a red light when something worth a look has been logged, until you open it.</li>
       <li><b>7 Dec 2026 · Start-up update: UPDATE or DISMISS</b>. When the start-up screen finds an update, UP now waits for you, with two words under it: press <b>UPDATE</b> (the dot lights up) to reload into the new version, or <b>DISMISS</b> (the dash lights up red) to carry on as you are.</li>
       <li><b>7 Dec 2026 · Start-up screen lined up again</b>. The “24” stays still at the moment the app takes over from Android’s splash (the first try moved it too high).</li>
       <li><b>7 Dec 2026 · Start-up screen</b>. In the installed app, the first screen is an exact copy of Android’s “24” splash, and it checks for a newer version while it shows. Usually the segments light up to 88 and it opens into the app. If there is an update, the display reads <b>UP</b> and the light blinks for two seconds: press the display to update (it clicks under your thumb like a real button), or leave it and the app opens as it is. The check gives up after a second and is skipped offline. The green update bar is gone.</li>
@@ -664,6 +673,9 @@ const TCL = (() => {
     a.push(`${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} [${k}] ` + String(m).replace(/\s+/g, ' ').slice(0, 300));
     if (a.length > 150) a.splice(0, a.length - 150);
     save(); if (T.onadd) try { T.onadd(); } catch (e) {}
+    const bad = k === 'error' || (k === 'gpu' && !/restored/.test(m)) || (k === 'depth' && /fail|could not/i.test(m))
+      || (k === 'export' && /gave up|stopped|Could not|No supported|cannot record|Playback/.test(m));
+    if (bad) { try { localStorage.setItem('tcLogErr', '1'); } catch (e) {} if (T.onerr) try { T.onerr(); } catch (e) {} }
   };
   window.addEventListener('error', e => T.add('error', (e.message || 'error') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno + ':' + e.colno : '')));
   window.addEventListener('unhandledrejection', e => T.add('error', 'promise: ' + (e.reason && (e.reason.message || e.reason.name) || e.reason)));
@@ -3918,6 +3930,15 @@ TCL.add('open', 'page opened');
   const logText = (r, lines) => '```\n' + r.head + '\n\nLog:\n' + lines.join('\n') + '\n```';
   function logShow(){ const L = TCL.all(); $('logText').textContent = L.length ? L.slice(-40).reverse().join('\n') : 'Nothing logged yet.'; }
   TCL.onadd = () => { if ($('logBox').open) logShow(); };
+  const fErr = () => { let e = false; try { e = localStorage.getItem('tcLogErr') === '1'; } catch (x) {} $('fLog').classList.toggle('err', e); };
+  TCL.onerr = fErr; fErr();
+  document.querySelectorAll('.fseg').forEach(b => b.onclick = () => {
+    const d = $(b.dataset.d), was = d.open;
+    document.querySelectorAll('.fseg').forEach(x => { x.classList.remove('on'); $(x.dataset.d).open = false; });
+    if (was) return;
+    d.open = true; b.classList.add('on');
+    if (b.dataset.d === 'logBox') { try { localStorage.removeItem('tcLogErr'); } catch (x) {} fErr(); }
+  });
   $('logBox').addEventListener('toggle', () => { if ($('logBox').open) logShow(); });
   $('logSend').onclick = () => {
     const r = logReport(); let lines = r.lines, body = logText(r, lines);
