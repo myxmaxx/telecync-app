@@ -56,3 +56,4 @@
 056-presets-name.py
 057-copy-settings.py
 058-bokeh.py
+059-bokeh-edges.py
