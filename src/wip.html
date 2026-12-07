@@ -395,7 +395,15 @@ section.collapsed > :not(.sh){display:none !important}
 #about li{margin-bottom:4px}
 #about p{margin:4px 0 8px}
 #about a{color:var(--mid)}
-#updBar{display:block;width:100%;margin:0 0 10px;padding:9px 12px;border:1px solid var(--osd);border-radius:10px;background:transparent;color:var(--osd);font:inherit;font-size:13px;letter-spacing:.02em;text-align:center;cursor:pointer}
+#boot{position:fixed;inset:0;z-index:9999;background:#0b0c0a;display:flex;align-items:center;justify-content:center;transition:opacity .25s}
+#boot.out{opacity:0;pointer-events:none}
+#bootBtn{width:240px;height:240px;border-radius:50%;background:#0e0f0d;border:0;padding:0;display:flex;align-items:center;justify-content:center;cursor:default;-webkit-tap-highlight-color:transparent;transition:transform .08s}
+#bootBtn svg{width:232px;height:232px;transition:filter .08s}
+#boot.ask #bootBtn{cursor:pointer}
+#boot.ask.down #bootBtn{transform:scale(.95)}
+#boot.ask.down #bootBtn svg{filter:brightness(.6)}
+#boot.ask #bootDot{animation:bootBlink .5s steps(1) infinite}
+@keyframes bootBlink{50%{opacity:.12}}
 #logBox{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);line-height:1.6;max-width:720px}
 #logBox summary{cursor:pointer;color:var(--mid);font-size:11px}
 #logBox .btnRow{margin:8px 0}
@@ -404,10 +412,11 @@ section.collapsed > :not(.sh){display:none !important}
 </style>
 </head>
 <body>
+<div id="boot" hidden><button id="bootBtn" type="button" aria-label="Start-up"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><filter id="bootGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="bootGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0e09"/><stop offset="1" stop-color="#040503"/></linearGradient></defs><rect x="96" y="112" width="320" height="248" rx="34" fill="url(#bootGlass)" stroke="#262a22" stroke-width="3"/><g id="bootSegs" filter="url(#bootGlow)"><polygon points="159.4,159.1 167.9,150.5 223.1,150.5 231.6,159.1 223.1,167.6 167.9,167.6" fill="#9cff7a"/><polygon points="234.4,161.9 243.0,170.4 243.0,224.6 234.4,233.1 225.9,224.6 225.9,170.4" fill="#9cff7a"/><polygon points="234.4,238.8 243.0,247.4 243.0,301.5 234.4,310.1 225.9,301.5 225.9,247.4" fill="#17200f"/><polygon points="159.4,312.9 167.9,304.4 223.1,304.4 231.6,312.9 223.1,321.5 167.9,321.5" fill="#9cff7a"/><polygon points="156.6,238.8 165.1,247.4 165.1,301.5 156.6,310.1 148.0,301.5 148.0,247.4" fill="#9cff7a"/><polygon points="156.6,161.9 165.1,170.4 165.1,224.6 156.6,233.1 148.0,224.6 148.0,170.4" fill="#17200f"/><polygon points="159.4,236.0 167.9,227.4 223.1,227.4 231.6,236.0 223.1,244.6 167.9,244.6" fill="#9cff7a"/><polygon points="280.4,159.1 288.9,150.5 344.1,150.5 352.6,159.1 344.1,167.6 288.9,167.6" fill="#17200f"/><polygon points="355.4,161.9 364.0,170.4 364.0,224.6 355.4,233.1 346.9,224.6 346.9,170.4" fill="#9cff7a"/><polygon points="355.4,238.8 364.0,247.4 364.0,301.5 355.4,310.1 346.9,301.5 346.9,247.4" fill="#9cff7a"/><polygon points="280.4,312.9 288.9,304.4 344.1,304.4 352.6,312.9 344.1,321.5 288.9,321.5" fill="#17200f"/><polygon points="277.6,238.8 286.1,247.4 286.1,301.5 277.6,310.1 269.0,301.5 269.0,247.4" fill="#17200f"/><polygon points="277.6,161.9 286.1,170.4 286.1,224.6 277.6,233.1 269.0,224.6 269.0,170.4" fill="#9cff7a"/><polygon points="280.4,236.0 288.9,227.4 344.1,227.4 352.6,236.0 344.1,244.6 288.9,244.6" fill="#9cff7a"/></g><circle id="bootDot" cx="384" cy="404" r="11" fill="#9cff7a" opacity=".9"/><rect x="112" y="398" width="132" height="12" rx="6" fill="#2a2d27"/></svg></button></div>
+<script>try { if (matchMedia('(display-mode: standalone)').matches || window.__forceBoot) document.getElementById('boot').hidden = false; } catch (e) {}</script>
 <div class="wrap">
   <header><h1 class="brand">CRT VIDEO</h1><div class="led" id="led"><i></i><span>Standby</span></div><button class="lpw on" id="logoPw" aria-label="Logo light" aria-pressed="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button></header>
 
-  <button id="updBar" type="button" hidden>Update ready · tap to reload</button>
   <div class="layout">
     <div class="viewer">
       <div class="stage" id="stage">
@@ -508,7 +517,8 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
-      <li><b>7 Dec 2026 · Update ready</b>. In the installed app, a slim bar under the header says when a newer version is out: tap it to reload. It checks a few seconds after opening, whenever the app comes back to the front, and every half hour. Page loads also now ask for the newest copy instead of one the browser kept for up to ten minutes.</li>
+      <li><b>7 Dec 2026 · Start-up screen</b>. In the installed app, the first screen is an exact copy of Android’s “24” splash, and it checks for a newer version while it shows. Usually the segments light up to 88 and it opens into the app. If there is an update, the display reads <b>UP</b> and the light blinks for two seconds: press the display to update (it clicks under your thumb like a real button), or leave it and the app opens as it is. The check gives up after a second and is skipped offline. The green update bar is gone.</li>
+      <li><b>7 Dec 2026 · Update ready</b>. Page loads now ask for the newest copy instead of one the browser kept for up to ten minutes.</li>
       <li><b>7 Dec 2026 · Privacy and credits</b>. A new section at the bottom: your clips and photos never leave your device; exactly what the app downloads and from where; what is kept on your device and how to remove it; how Send log works. Credits and licences for the depth model, the export library, ONNX Runtime, the fonts and the CRT shader community.</li>
       <li><b>7 Dec 2026 · Log: fast export reason</b>. When the fast export gives up, the Log now records why straight away, with where the error came from.</li>
       <li><b>7 Dec 2026 · Log</b>. A new <b>Log</b> section at the bottom keeps a record, on this device only, of exports (fast or real time, and why), Depth of field, graphics problems and any errors. <b>Send log</b> opens a new GitHub issue with it filled in, plus the app version, browser, screen and settings; nothing is sent until you press Submit there. <b>Copy</b> puts the same text on the clipboard.</li>
@@ -3827,29 +3837,53 @@ TCL.add('open', 'page opened');
   $('tClr').onclick = () => { trimA = 0; trimB = null; showTrim(); };
   function fmt(s){ if(!isFinite(s)) return '--:--'; const m = Math.floor(s/60), r = Math.floor(s%60); return `${m}:${String(r).padStart(2,'0')}`; }
   if (window.claude && window.claude.use) $('aboutClaude').hidden = false;
-  // ---------- Update check (installed app only: a service worker controls the page) ----------
+  // ---------- Start-up screen: a copy of Android's splash, with the update check ----------
   (() => {
-    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
-    const mine = ((document.querySelector('#changelog li b') || {}).textContent || '').trim();
-    let ready = false, last = 0;
-    async function check(){
-      if (ready || Date.now() - last < 60000) return;
-      last = Date.now();
+    const boot = $('boot');
+    if (boot.hidden) return;
+    const segs = [...$('bootSegs').children], CH = {'2': 'abdeg', '4': 'bcfg', '8': 'abcdefg', 'U': 'bcdef', 'P': 'abefg'};
+    const show = t => segs.forEach((p, i) => p.setAttribute('fill', (CH[t[Math.floor(i / 7)]] || '').includes('abcdefg'[i % 7]) ? '#9cff7a' : '#17200f'));
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const done = () => { boot.classList.add('out'); setTimeout(() => boot.remove(), 300); };
+    async function newer(){
+      if (window.__bootNewer) return window.__bootNewer;
+      if (!navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller || /[?&]share=/.test(location.search)) return null;
+      const mine = ((document.querySelector('#changelog li b') || {}).textContent || '').trim();
       try {
         const r = await fetch('./?check=' + Date.now(), {cache: 'no-store'});
-        if (!r.ok) return;
+        if (!r.ok) return null;
         const m = (await r.text()).match(/<details id="changelog">[\s\S]*?<li><b>([^<]*)<\/b>/);
         const theirs = m ? m[1].replace(/&amp;/g, '&').trim() : '';
-        if (theirs && mine && theirs !== mine) { ready = true; $('updBar').hidden = false; TCL.add('update', 'update ready: ' + theirs + ' (this copy: ' + mine + ')'); }
-      } catch (e) {}
+        return theirs && mine && theirs !== mine ? theirs : null;
+      } catch (e) { return null; }
     }
-    $('updBar').onclick = () => {
-      if (recording || wcBusy) { $('updBar').textContent = 'Update ready · it will reload when the export is done'; const t = setInterval(() => { if (!recording && !wcBusy) { clearInterval(t); location.reload(); } }, 1000); return; }
-      location.reload();
-    };
-    setTimeout(check, 4000);
-    setInterval(check, 30 * 60000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    (async () => {
+      const t0 = performance.now();
+      const upd = await Promise.race([newer(), wait(1000).then(() => null)]);
+      await wait(Math.max(0, 350 - (performance.now() - t0)));   // the "24" stays at least as long as a blink of Android's own
+      if (!upd) {
+        show('88'); await wait(110); show('24'); await wait(70); show('88'); await wait(260);   // power-up
+        return done();
+      }
+      TCL.add('update', 'start-up: update ready: ' + upd);
+      show('UP'); boot.classList.add('ask');
+      const btn = $('bootBtn');
+      let pressed = false;
+      btn.addEventListener('pointerdown', () => { boot.classList.add('down'); try { navigator.vibrate(8); } catch (e) {} });
+      btn.addEventListener('pointerleave', () => boot.classList.remove('down'));
+      btn.addEventListener('pointercancel', () => boot.classList.remove('down'));
+      btn.addEventListener('click', () => {
+        if (pressed) return; pressed = true;
+        try { navigator.vibrate([10, 45, 18]); } catch (e) {}   // press and release, like a real button
+        TCL.add('update', 'start-up: pressed, reloading');
+        show('88'); setTimeout(() => location.reload(), 160);
+      });
+      await wait(2200);
+      if (pressed) return;
+      TCL.add('update', 'start-up: not pressed, opened this version');
+      boot.classList.remove('ask', 'down'); show('24'); await wait(120);
+      done();
+    })();
   })();
   // ---------- Log section ----------
   function logReport(){
