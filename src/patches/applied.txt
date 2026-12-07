@@ -36,3 +36,5 @@
 036-datamosh.py
 037-vhs.py
 038-depth-of-field.py
+039-focus.py
+040-wobble-edge.py
