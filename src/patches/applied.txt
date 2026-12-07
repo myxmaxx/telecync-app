@@ -38,3 +38,4 @@
 038-depth-of-field.py
 039-focus.py
 040-wobble-edge.py
+041-lens-tab.py
