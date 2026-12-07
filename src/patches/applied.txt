@@ -45,3 +45,4 @@
 045-3g-phone-mic.py
 046-error-log.py
 047-log-fallback-reason.py
+048-privacy-credits.py

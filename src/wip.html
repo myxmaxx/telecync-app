@@ -388,6 +388,13 @@ section.collapsed > :not(.sh){display:none !important}
 #changelog summary{cursor:pointer;color:var(--mid);font-size:11px}
 #changelog ul{margin:8px 0 0;padding-left:16px}
 #changelog li{margin-bottom:6px}
+#about{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);line-height:1.6;max-width:720px}
+#about summary{cursor:pointer;color:var(--mid);font-size:11px}
+#about h3{font-size:11px;font-weight:500;color:var(--mid);margin:14px 0 4px}
+#about ul{margin:4px 0 8px;padding-left:16px}
+#about li{margin-bottom:4px}
+#about p{margin:4px 0 8px}
+#about a{color:var(--mid)}
 #logBox{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);line-height:1.6;max-width:720px}
 #logBox summary{cursor:pointer;color:var(--mid);font-size:11px}
 #logBox .btnRow{margin:8px 0}
@@ -499,6 +506,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Privacy and credits</b>. A new section at the bottom: your clips and photos never leave your device; exactly what the app downloads and from where; what is kept on your device and how to remove it; how Send log works. Credits and licences for the depth model, the export library, ONNX Runtime, the fonts and the CRT shader community.</li>
       <li><b>7 Dec 2026 · Log: fast export reason</b>. When the fast export gives up, the Log now records why straight away, with where the error came from.</li>
       <li><b>7 Dec 2026 · Log</b>. A new <b>Log</b> section at the bottom keeps a record, on this device only, of exports (fast or real time, and why), Depth of field, graphics problems and any errors. <b>Send log</b> opens a new GitHub issue with it filled in, plus the app version, browser, screen and settings; nothing is sent until you press Submit there. <b>Copy</b> puts the same text on the clipboard.</li>
       <li><b>7 Dec 2026 · 3G sound</b>. The 3G preset’s Phone mic comes down from 70 to 5.</li>
@@ -586,6 +594,30 @@ section.collapsed > :not(.sh){display:none !important}
     <div class="btnRow"><button class="resetBtn" id="logSend">Send log</button><button class="resetBtn" id="logCopy">Copy</button><button class="resetBtn" id="logClear">Clear</button></div>
     <p id="logNote"></p>
     <pre id="logText"></pre>
+  </details>
+  <details id="about">
+    <summary>Privacy and credits</summary>
+    <h3>Privacy</h3>
+    <p><b>Your clips and photos never leave your device.</b> Every effect, the depth model and the export run on your phone or computer. There are no accounts, analytics, cookies or adverts.</p>
+    <p>What the app downloads, and from where. Like any website, these services see your device’s internet address when it asks them for something:</p>
+    <ul>
+      <li>The app itself, from GitHub Pages (myxmaxx.github.io).</li>
+      <li>Its fonts, from Google Fonts (fonts.googleapis.com and fonts.gstatic.com).</li>
+      <li>The export library, Mediabunny, from jsDelivr (cdn.jsdelivr.net).</li>
+      <li>Only when you turn on Depth of field: ONNX Runtime Web from jsDelivr, and the Depth Anything V2 Small model (about 30 to 50 MB) from Hugging Face (huggingface.co).</li>
+    </ul>
+    <p>Each is downloaded once and kept on your device, so the app works offline afterwards.</p>
+    <p><b>Kept on your device:</b> your settings, My presets, crop shapes, the Log, and the saved copies of the app, fonts, libraries and depth model. Clearing this site’s data in your browser’s settings removes all of them. Files you share to the app from another app stay on your device too.</p>
+    <p><b>The Log</b> stays on your device. <b>Send log</b> opens a new issue on GitHub with it filled in; nothing is sent until you press Submit there, and the issue is posted under your GitHub account where others can see it. It includes your browser, screen, settings and the clip’s size and length, never its name or any picture.</p>
+    <p id="aboutClaude" hidden>Opened inside Claude, as here, <b>Curate</b> and keeping My presets in step across devices use your Claude account.</p>
+    <h3>Credits and licences</h3>
+    <ul>
+      <li><b>Depth Anything V2 Small</b>, by Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao (HKU and TikTok). Copyright © 2024 the Depth Anything V2 authors. <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache License 2.0</a>. Used unchanged, as converted to ONNX by onnx-community. Its image encoder is DINOv2 Small, copyright © Meta Platforms, Inc. and affiliates, also Apache License 2.0. <a href="https://github.com/DepthAnything/Depth-Anything-V2" target="_blank" rel="noopener">Project</a>.</li>
+      <li><b>Mediabunny</b>, by Vanilagy. <a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener">Mozilla Public License 2.0</a>, used unchanged. <a href="https://github.com/Vanilagy/mediabunny" target="_blank" rel="noopener">Project</a>.</li>
+      <li><b>ONNX Runtime Web</b>, copyright © Microsoft Corporation. <a href="https://opensource.org/license/mit" target="_blank" rel="noopener">MIT License</a>. <a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener">Project</a>.</li>
+      <li><b>Fonts</b>: Inter and Inter Tight by Rasmus Andersson, Michroma by Vernon Adams, Share Tech Mono by Carrois Apostrophe, VT323 by Peter Hull. All under the <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</li>
+      <li><b>Screen and signal effects</b> are written for this app. They draw on ideas shared openly by the CRT shader community, especially guest’s <a href="https://forums.libretro.com/t/new-crt-shader-from-guest-crt-guest-advanced-updates/25444" target="_blank" rel="noopener">crt-guest-advanced</a> and cgwg’s <a href="https://docs.libretro.com/shader/crt_royale/" target="_blank" rel="noopener">crt-royale</a>, and on the published research credited in the Changelog.</li>
+    </ul>
   </details>
 </div>
 
@@ -3791,6 +3823,7 @@ TCL.add('open', 'page opened');
   $('tOut').onclick = () => { const t = video.currentTime; if (t <= trimA + 0.2) { status('End needs to come after Start.'); return; } trimB = t; showTrim(); };
   $('tClr').onclick = () => { trimA = 0; trimB = null; showTrim(); };
   function fmt(s){ if(!isFinite(s)) return '--:--'; const m = Math.floor(s/60), r = Math.floor(s%60); return `${m}:${String(r).padStart(2,'0')}`; }
+  if (window.claude && window.claude.use) $('aboutClaude').hidden = false;
   // ---------- Log section ----------
   function logReport(){
     const ver = ((document.querySelector('#changelog li b') || {}).textContent || '').trim();
