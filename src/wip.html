@@ -495,6 +495,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Faster Depth of field exports on phones</b>. The depth model times itself during an export: where it is slow, it works out the depth for 1 frame in 2, 3 or 4 (never less than about 8 times a second) and reuses it in between, with a fresh one at every cut. Fast machines still work it out for every frame. Without WebGPU it also works on a slightly smaller picture. After an export, the line under the video says how long the depth took and how often it ran.</li>
       <li><b>7 Dec 2026 · VHS Archive and Tintype</b>. VHS Archive gets the new tape look: Tape softness, Bright streaks and Dull whites at 70, Depth at 35. VHS’s Depth comes down from 70 to 35 too. Tintype’s Long exposure comes down from 45 to 35.</li>
       <li><b>7 Dec 2026 · Lens tab</b>. Depth of field, Focus point and Focus pull move from Cam Sync to a new <b>Lens</b> tab, shown in every group, so depth of field works with every look. Lens stays as it is when you change preset, like a lens staying on the camera; Reset turns it off.</li>
       <li><b>7 Dec 2026 · Tape wobble edge</b>. Tape wobble no longer shows a thin dark line down the edge of the picture: the picture is zoomed in by just the amount it can sway (at 25, about a quarter of a percent).</li>
@@ -2806,10 +2807,12 @@ section.collapsed > :not(.sh){display:none !important}
         const buf = await daFetch(DA_URL + (gpu ? 'model_fp16.onnx' : 'model_quantized.onnx'));
         status('Depth of field: starting the depth model…');
         let sess = null;
-        if (gpu) { try { sess = await ort.InferenceSession.create(buf, {executionProviders: ['webgpu']}); } catch (e) { sess = null; } }
+        let gpuSess = false;
+        if (gpu) { try { sess = await ort.InferenceSession.create(buf, {executionProviders: ['webgpu']}); gpuSess = true; } catch (e) { sess = null; } }
         if (!sess) sess = await ort.InferenceSession.create(gpu ? await daFetch(DA_URL + 'model_quantized.onnx') : buf, {executionProviders: ['wasm']});
         DA.ort = ort; DA.sess = sess; DA.inName = sess.inputNames[0]; DA.outName = sess.outputNames[0];
-        status('Depth of field ready'); DA.dirty = true;   // redraw, so a paused clip or a photo gets its depth
+        DA.cpu = !gpuSess;
+        status('Depth of field ready (' + (DA.cpu ? 'on the processor, slower' : 'on the graphics chip') + ')'); DA.dirty = true;   // redraw, so a paused clip or a photo gets its depth
       } catch (e) { DA.failed = true; status('Depth of field could not start: ' + (e && e.message ? e.message : e)); }
     })();
     return DA.loading;
@@ -2828,7 +2831,8 @@ section.collapsed > :not(.sh){display:none !important}
       const size = () => {
         if (DA.fixed) return [DA.fixed, DA.fixed];
         const a = iw / ih;
-        return a >= 1 ? [266, Math.max(140, Math.round(266 / a / 14) * 14)] : [Math.max(140, Math.round(266 * a / 14) * 14), 266];
+        const L = DA.cpu ? 224 : 266;   // on the processor, a little smaller: about 30% less work
+        return a >= 1 ? [L, Math.max(140, Math.round(L / a / 14) * 14)] : [Math.max(140, Math.round(L * a / 14) * 14), L];
       };
       let [W, H] = size();
       if (DA.c.width !== W || DA.c.height !== H) { DA.c.width = W; DA.c.height = H; }
@@ -2862,7 +2866,8 @@ section.collapsed > :not(.sh){display:none !important}
       // smooth over frames, restarting on a cut
       if (DA.prev && DA.pw === ow && DA.ph === oh) {
         let df = 0; for (let i = 0; i < n; i += 7) df += Math.abs(d[i] - DA.prev[i]); df /= n / 7;
-        if (df < 0.2) for (let i = 0; i < n; i++) d[i] = DA.prev[i] * 0.6 + d[i] * 0.4;
+        const kw = (DA.k || 1) > 1 ? 0.7 : 0.4;
+        if (df < 0.2) for (let i = 0; i < n; i++) d[i] = DA.prev[i] * (1 - kw) + d[i] * kw;
         else DA.snap = true;
       }
       DA.prev = d; DA.pw = ow; DA.ph = oh;
@@ -4059,7 +4064,26 @@ section.collapsed > :not(.sh){display:none !important}
         const t = trimA + (sample.timestamp - firstTs);
         const frame = sample.toVideoFrame();
         try {
-          if ((P.tdof || 0) > 0) { if (t === trimA) DA.snap = true; await daLoad(); while (DA.busy) await new Promise(r => setTimeout(r, 5)); await daRun(frame); DA.dirty = false; }
+          if ((P.tdof || 0) > 0) {
+            if (t === trimA) { DA.snap = true; DA.st = {f: 0, n: 0, ms: 0, last: -9}; DA.k = 1; DA.thumb = null; }
+            await daLoad(); while (DA.busy) await new Promise(r => setTimeout(r, 5));
+            const st = DA.st || (DA.st = {f: 0, n: 0, ms: 0, last: -9}); st.f++;
+            // a cut? compare this frame with the one the depth came from, at 24x24
+            let cut = false;
+            try {
+              const tc = DA.tc || (DA.tc = Object.assign(document.createElement('canvas'), {width: 24, height: 24})), tx = DA.tx || (DA.tx = tc.getContext('2d', {willReadFrequently: true}));
+              tx.drawImage(frame, 0, 0, 24, 24); const td = tx.getImageData(0, 0, 24, 24).data;
+              if (DA.thumb) { let df = 0; for (let i = 0; i < td.length; i += 4) df += Math.abs(td[i] - DA.thumb[i]) + Math.abs(td[i + 1] - DA.thumb[i + 1]); cut = df / (576 * 2 * 255) > 0.12; }
+              DA.thumbNow = td;
+            } catch (e) {}
+            if (st.n === 0 || cut || st.f - st.last >= DA.k) {
+              const t0 = performance.now(); await daRun(frame); const ms = performance.now() - t0;
+              st.n++; st.ms += ms; st.last = st.f; DA.thumb = DA.thumbNow;
+              // slow model: work out the depth for 1 frame in 2, 3 or 4, never less than about 8 times a second
+              DA.k = Math.max(1, Math.min(4, Math.round((st.ms / st.n) / 60), Math.floor(fps / 7.5)));
+            }
+            DA.dirty = false;
+          }
           vf = {src: frame, t, now: base + (t - trimA) * 1000}; draw();
         }
         finally { vf = null; frame.close(); }
@@ -4087,7 +4111,8 @@ section.collapsed > :not(.sh){display:none !important}
       rv.src = URL.createObjectURL(resultBlob);
       rv.style.display = 'block'; $('resultImg').style.display = 'none';
       $('result').style.display = 'block'; openExport(); $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
-      $('saveNote').textContent = `${(resultBlob.size / 1048576).toFixed(1)} MB · MP4 · ${W}×${H}`;
+      $('saveNote').textContent = `${(resultBlob.size / 1048576).toFixed(1)} MB · MP4 · ${W}×${H}` +
+        ((P.tdof || 0) > 0 && DA.st && DA.st.n ? ` · Depth: ${Math.round(DA.st.ms / DA.st.n)} ms (${DA.cpu ? 'processor' : 'graphics chip'}), ${DA.st.n >= DA.st.f ? 'every frame' : '1 frame in ' + Math.max(1, Math.round(DA.st.f / DA.st.n))}` : '');
       status(`Done in ${Math.max(1, Math.round((performance.now() - tStart) / 1000))} s. Preview below, then save.`);
       return true;
     } catch (e) {
