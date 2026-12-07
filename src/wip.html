@@ -395,6 +395,7 @@ section.collapsed > :not(.sh){display:none !important}
 #about li{margin-bottom:4px}
 #about p{margin:4px 0 8px}
 #about a{color:var(--mid)}
+#updBar{display:block;width:100%;margin:0 0 10px;padding:9px 12px;border:1px solid var(--osd);border-radius:10px;background:transparent;color:var(--osd);font:inherit;font-size:13px;letter-spacing:.02em;text-align:center;cursor:pointer}
 #logBox{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);line-height:1.6;max-width:720px}
 #logBox summary{cursor:pointer;color:var(--mid);font-size:11px}
 #logBox .btnRow{margin:8px 0}
@@ -406,6 +407,7 @@ section.collapsed > :not(.sh){display:none !important}
 <div class="wrap">
   <header><h1 class="brand">CRT VIDEO</h1><div class="led" id="led"><i></i><span>Standby</span></div><button class="lpw on" id="logoPw" aria-label="Logo light" aria-pressed="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button></header>
 
+  <button id="updBar" type="button" hidden>Update ready · tap to reload</button>
   <div class="layout">
     <div class="viewer">
       <div class="stage" id="stage">
@@ -506,6 +508,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Update ready</b>. In the installed app, a slim bar under the header says when a newer version is out: tap it to reload. It checks a few seconds after opening, whenever the app comes back to the front, and every half hour. Page loads also now ask for the newest copy instead of one the browser kept for up to ten minutes.</li>
       <li><b>7 Dec 2026 · Privacy and credits</b>. A new section at the bottom: your clips and photos never leave your device; exactly what the app downloads and from where; what is kept on your device and how to remove it; how Send log works. Credits and licences for the depth model, the export library, ONNX Runtime, the fonts and the CRT shader community.</li>
       <li><b>7 Dec 2026 · Log: fast export reason</b>. When the fast export gives up, the Log now records why straight away, with where the error came from.</li>
       <li><b>7 Dec 2026 · Log</b>. A new <b>Log</b> section at the bottom keeps a record, on this device only, of exports (fast or real time, and why), Depth of field, graphics problems and any errors. <b>Send log</b> opens a new GitHub issue with it filled in, plus the app version, browser, screen and settings; nothing is sent until you press Submit there. <b>Copy</b> puts the same text on the clipboard.</li>
@@ -3824,6 +3827,30 @@ TCL.add('open', 'page opened');
   $('tClr').onclick = () => { trimA = 0; trimB = null; showTrim(); };
   function fmt(s){ if(!isFinite(s)) return '--:--'; const m = Math.floor(s/60), r = Math.floor(s%60); return `${m}:${String(r).padStart(2,'0')}`; }
   if (window.claude && window.claude.use) $('aboutClaude').hidden = false;
+  // ---------- Update check (installed app only: a service worker controls the page) ----------
+  (() => {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+    const mine = ((document.querySelector('#changelog li b') || {}).textContent || '').trim();
+    let ready = false, last = 0;
+    async function check(){
+      if (ready || Date.now() - last < 60000) return;
+      last = Date.now();
+      try {
+        const r = await fetch('./?check=' + Date.now(), {cache: 'no-store'});
+        if (!r.ok) return;
+        const m = (await r.text()).match(/<details id="changelog">[\s\S]*?<li><b>([^<]*)<\/b>/);
+        const theirs = m ? m[1].replace(/&amp;/g, '&').trim() : '';
+        if (theirs && mine && theirs !== mine) { ready = true; $('updBar').hidden = false; TCL.add('update', 'update ready: ' + theirs + ' (this copy: ' + mine + ')'); }
+      } catch (e) {}
+    }
+    $('updBar').onclick = () => {
+      if (recording || wcBusy) { $('updBar').textContent = 'Update ready · it will reload when the export is done'; const t = setInterval(() => { if (!recording && !wcBusy) { clearInterval(t); location.reload(); } }, 1000); return; }
+      location.reload();
+    };
+    setTimeout(check, 4000);
+    setInterval(check, 30 * 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  })();
   // ---------- Log section ----------
   function logReport(){
     const ver = ((document.querySelector('#changelog li b') || {}).textContent || '').trim();
