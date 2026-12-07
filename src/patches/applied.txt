@@ -53,3 +53,6 @@
 053-startup-update-words.py
 054-footer-pills.py
 055-pro-toggle.py
+056-presets-name.py
+057-copy-settings.py
+058-bokeh.py
