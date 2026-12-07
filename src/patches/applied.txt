@@ -43,3 +43,4 @@
 043-phone-speed.py
 044-export-diagnostics.py
 045-3g-phone-mic.py
+046-error-log.py
