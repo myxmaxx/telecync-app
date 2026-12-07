@@ -417,6 +417,8 @@ section.collapsed > :not(.sh){display:none !important}
 #boot.yes #bootDot{animation:none;opacity:1;filter:url(#bootGlow)}
 #boot.no #bootDash{fill:#ff5a48;filter:url(#bootGlow)}
 @keyframes bootBlink{50%{opacity:.12}}
+#proRow{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+.adj-basic .row.pro,.adj-basic .row.pro+.hdraw{display:none!important}
 #logBox{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);line-height:1.6;max-width:720px}
 #logBox summary{cursor:pointer;color:var(--mid);font-size:11px}
 #logBox .btnRow{margin:8px 0}
@@ -493,6 +495,7 @@ section.collapsed > :not(.sh){display:none !important}
       </section>
       <section>
         <button class="sh" aria-expanded="true"><span class="lbl">Adjust</span><i class="chev"></i></button>
+        <div id="proRow"><button class="seg" id="proBtn" type="button" aria-pressed="false">Pro</button></div>
         <div class="pattern pgroups" id="pgroups2"></div>
         <div class="tabs" id="tabs"></div>
         <div id="controls"></div>
@@ -538,6 +541,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Pro</b>. Adjust now shows the main controls in each tab; tap <b>Pro</b> at the top of Adjust and the finer ones appear alongside them. Nothing changes value either way. Pro stays on until you switch it off.</li>
       <li><b>7 Dec 2026 · Footer</b>. Changelog, Log and Privacy now sit on one line as small pills; tap one to open its drawer underneath. The Log pill shows a red light when something worth a look has been logged, until you open it.</li>
       <li><b>7 Dec 2026 · Start-up update: UPDATE or DISMISS</b>. When the start-up screen finds an update, UP now waits for you, with two words under it: press <b>UPDATE</b> (the dot lights up) to reload into the new version, or <b>DISMISS</b> (the dash lights up red) to carry on as you are.</li>
       <li><b>7 Dec 2026 · Start-up screen lined up again</b>. The “24” stays still at the moment the app takes over from Android’s splash (the first try moved it too high).</li>
@@ -966,6 +970,8 @@ TCL.add('open', 'page opened');
   };
   const P = Object.assign({}, BASE, presets['Off']); // opens with every effect off
 
+  // Adjust: these controls show only with Pro on; the rest are the regular ones
+  const PRO_KEYS = new Set(["sepia", "noise", "beam", "beamBloom", "hsoft", "nbeam", "interlace", "twitter", "crawl", "gap", "dotGlow", "mbloom", "cyl", "tilt", "overscan", "rbloom", "purity", "frame", "tube", "abl", "cool", "split", "echo", "sharpen", "smear", "converge", "dotcrawl", "pal", "dropout", "jitter", "roll", "flicker", "shutter", "bend", "vcol", "vstreak", "gen", "flag", "wob", "clog", "dline", "tstart", "tloss", "clip", "hotspot", "expo", "keystone", "judder", "gsize", "reds", "rolloff", "fhal", "plate", "dexp", "pdmg", "paper", "ptex", "pedge", "devf", "pblur", "pbrk", "pcut", "pexp", "tfoc", "tpull", "weave", "dens", "rev", "bwfilt"]);
   const ctlBox = $('controls'), inputs = {}, tabBox = $('tabs'), pages = [], M = {};
   let baseP = {}; // the last preset loaded; double-tap a setting's name to go back to it
   const tabNames = {'Picture':'Picture','Lines':'Lines','Phosphors':'Phosphor','Screen':'Screen','Glow':'Glow','Signal':'Signal','Tape':'Tape','Cinema':'Cam Sync','Sound':'Sound','Film':'Film','Motion & B&W':'Motion & B&W','Lens':'Lens'};
@@ -1022,7 +1028,7 @@ TCL.add('open', 'page opened');
     tabBox.appendChild(tab); pages.push(page);
     items.forEach(([k,label,min,max,step]) => {
       M[k] = {min, max, step, inc: INC[k] || Math.max(step, +((max - min) / 20).toFixed(2))};
-      const d = document.createElement('div'); d.className = 'row';
+      const d = document.createElement('div'); d.className = 'row' + (PRO_KEYS.has(k) ? ' pro' : '');
       d.innerHTML = `<span class="kw"><span class="k">${shortLbl[label] || label}</span>${HELP[k] ? `<button class="pm hq" aria-label="What ${label} does" aria-expanded="false">?</button>` : ''}</span><input class="win" id="v_${k}" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${label}"><button class="pm zb" aria-label="Set ${label} to lowest">0</button><button class="pm" aria-label="Decrease ${label}">−</button><button class="pm" aria-label="Increase ${label}">+</button>`;
       const [minus, plus] = d.querySelectorAll('.pm:not(.zb):not(.hq)'), inp = d.querySelector('input'); // not the help button, which shares the style
       hold(minus, () => setP(k, P[k] - M[k].inc));
@@ -3916,6 +3922,17 @@ TCL.add('open', 'page opened');
         done();
       });
     })();
+  })();
+  // ---------- Adjust: Pro shows every control; off shows the regular ones. Values never change ----------
+  (() => {
+    const sec = $('proBtn').closest('section');
+    const setPro = on => {
+      sec.classList.toggle('adj-basic', !on); $('proBtn').classList.toggle('on', on); $('proBtn').setAttribute('aria-pressed', String(on));
+      try { localStorage.setItem('tcPro', on ? '1' : '0'); } catch (e) {}
+    };
+    let on = false; try { on = localStorage.getItem('tcPro') === '1'; } catch (e) {}
+    setPro(on);
+    $('proBtn').onclick = () => setPro(!$('proBtn').classList.contains('on'));
   })();
   // ---------- Log section ----------
   function logReport(){
