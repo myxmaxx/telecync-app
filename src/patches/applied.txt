@@ -59,3 +59,4 @@
 059-bokeh-edges.py
 060-bokeh-lighter.py
 061-bokeh-even.py
+062-bokeh-glints.py

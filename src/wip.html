@@ -542,6 +542,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Bokeh, glints</b>. Even a single tiny glint now opens into a smooth disc, and disc edges are clean round edges with no hair-like fringe.</li>
       <li><b>7 Dec 2026 · Bokeh, even</b>. Discs from small bright spots, such as sunlight dappling a wall, fill in smooth instead of dotted: each spot's light is spread a little before the blur, so every part of the disc catches it.</li>
       <li><b>7 Dec 2026 · Bokeh, lighter</b>. Easier on the graphics chip while previewing (the blur is worked out at half size; parts in focus and exports stay full size). Smoother discs with no faint rings, and bunched discs stay see-through instead of filling in white.</li>
       <li><b>7 Dec 2026 · Bokeh, cleaner</b>. Bunches of highlights no longer get a hard white outline round them; each point is now judged against its own surroundings. Rims a little softer.</li>
@@ -2246,7 +2247,7 @@ TCL.add('open', 'page opened');
       // and the rings sit at slightly different distances per pixel, so they don't show as grooves
       float jr = fract(52.9829189 * fract(dot(gl_FragCoord.xy + vec2(47.0, 17.0), vec2(0.06711056, 0.00583715)))) - 0.5;
       // each point's own colour, plus the extra light of nearby highlights, already spread a little (see fsHi)
-      vec3 c = texture2D(src, q).rgb, a = c * c + 10.0 * texture2D(hi, q).rgb; float w = 1.0;
+      vec3 c = texture2D(src, q).rgb, a = c * c + 10.0 * texture2D(hi, q).rgb; float w = 1.0, ee = 0.6 * ins.x;
       // each direction turned on from the last by the golden angle (cos and sin of 2.39996)
       vec2 o = vec2(cos(rot + 1.19998), sin(rot + 1.19998));
       for (int i = 0; i < 48; i++) {
@@ -2254,7 +2255,8 @@ TCL.add('open', 'page opened');
         if (i > 0) o = vec2(o.x * -0.737369 - o.y * 0.675490, o.x * 0.675490 + o.y * -0.737369);
         vec2 p = clamp(q + vec2(o.x, o.y * asp) * r, ins, 1.0 - ins);
         float ds = texture2D(dep, p).r, cs = coc(ds);
-        float k = step(r, cs) * (ds >= d0 - 0.03 ? 1.0 : step(r, c0));
+        // the disc's edge fades over about a pixel and a half, so rims are clean rather than fringed
+        float k = clamp((cs - r) / ee + 0.5, 0.0, 1.0) * (ds >= d0 - 0.03 ? 1.0 : clamp((c0 - r) / ee + 0.5, 0.0, 1.0));
         // where this pixel sits in that sample's disc: brighter towards the rim, and cut to a cat's eye off-centre
         float u = r / max(cs, 1e-5);
         float rim = 1.0 + 1.4 * smoothstep(0.72, 1.0, u);
@@ -2280,8 +2282,8 @@ TCL.add('open', 'page opened');
     }
     gl_FragColor = vec4(a / w, 1.0);
   }`;
-  // Bokeh: each bright spot's extra light (a tenth of it), spread over a 4x4 patch at a quarter of the size, so the
-  // disc samples can't miss a small spot; the total light stays the same
+  // Bokeh: each bright spot's extra light (a tenth of it), spread over an 8x8 patch at an eighth of the size, so the
+  // disc samples can't miss even a single-pixel glint; the total light stays the same
   const fsHi = `
   precision highp float;
   varying vec2 uv;
@@ -2291,8 +2293,8 @@ TCL.add('open', 'page opened');
   float coc(float d){ return clamp(abs(d - foc) / 0.35, 0.0, 1.0) * amt; }
   void main(){
     vec3 e = vec3(0.0);
-    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
-      vec2 p = uv + (vec2(float(i), float(j)) - 1.5) * tx;
+    for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) {
+      vec2 p = uv + (vec2(float(i), float(j)) - 3.5) * tx;
       vec3 c = texture2D(src, p).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       if (l >= 0.62) {
         float Ls = dot(texture2D(low, p).rgb, vec3(0.2126, 0.7152, 0.0722)), cs = coc(texture2D(dep, p).r);
@@ -2300,7 +2302,7 @@ TCL.add('open', 'page opened');
         e += c * c * bok * h * h;
       }
     }
-    gl_FragColor = vec4(min(e / 16.0, vec3(1.0)), 1.0);
+    gl_FragColor = vec4(min(e / 64.0, vec3(1.0)), 1.0);
   }`;
   // Bokeh preview: the half-size blur laid over the full picture where it is out of focus (sharp parts stay full size)
   const fsDofMix = `
@@ -3510,7 +3512,7 @@ TCL.add('open', 'page opened');
         }
         const bAmt = 0.012 * P.tdof / 0.7 * (1 + 0.8 * (P.tbok || 0));
         if (bokOn) {
-          const qw = Math.max(4, accW >> 2), qh = Math.max(4, accH >> 2);
+          const qw = Math.max(4, accW >> 3), qh = Math.max(4, accH >> 3);
           if (!bkHi || bkHW !== qw || bkHH !== qh) { bkHi = mkFB(qw, qh); bkHW = qw; bkHH = qh; }
           gl.useProgram(progHi); gl.bindFramebuffer(gl.FRAMEBUFFER, bkHi.f); gl.viewport(0, 0, qw, qh);
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bkLow.t);
