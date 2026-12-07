@@ -50,3 +50,4 @@
 050-startup-screen.py
 051-startup-align.py
 052-startup-align-fix.py
+053-startup-update-words.py
