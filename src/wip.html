@@ -495,6 +495,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · VHS Archive and Tintype</b>. VHS Archive gets the new tape look: Tape softness, Bright streaks and Dull whites at 70, Depth at 35. VHS’s Depth comes down from 70 to 35 too. Tintype’s Long exposure comes down from 45 to 35.</li>
       <li><b>7 Dec 2026 · Lens tab</b>. Depth of field, Focus point and Focus pull move from Cam Sync to a new <b>Lens</b> tab, shown in every group, so depth of field works with every look. Lens stays as it is when you change preset, like a lens staying on the camera; Reset turns it off.</li>
       <li><b>7 Dec 2026 · Tape wobble edge</b>. Tape wobble no longer shows a thin dark line down the edge of the picture: the picture is zoomed in by just the amount it can sway (at 25, about a quarter of a percent).</li>
       <li><b>7 Dec 2026 · Focus point and Focus pull</b> (Cinema tab, with Depth of field). <b>Focus point</b> sets where the focus sits, from the nearest thing (0, as before) to the furthest, and still follows the scene as things move. <b>Focus pull</b> sets how the focus travels when the subject changes: it eases off and settles like a lens being turned, from quick at 0 to a slow two-second pull at 100. On a cut it jumps straight there.</li>
@@ -828,11 +829,11 @@ section.collapsed > :not(.sh){display:none !important}
     'Trinitron':   {maskType:5,pitch:6,gap:.15,dotGlow:.3,mbloom:.35,bright:1.0,sat:1.1,beamBloom:.8,curve:.2,cyl:1,vignette:.2,halation:.12,converge:.08,scan:.5,lines:288,crawl:.35,roll:.08,smear:.25},
     'Ghost':       {maskType:3,pitch:5.5,gap:.3,dotGlow:.5,curve:.2,cyl:1,soft:.6,bright:1.05,sat:1.1,halation:.3,vignette:.35,noise:.04,beamBloom:.5},
     // a clean rental tape: soft, colour loosely painted over the picture, blotchy chroma noise, gentle wobble
-    'VHS':         {vres:.7,vbrt:.7,vwht:.7,vdep:.7,vchroma:.35,wob:.25,sTape:.4},
+    'VHS':         {vres:.7,vbrt:.7,vwht:.7,vdep:.35,vchroma:.35,wob:.25,sTape:.4},
     // a bootleg tape: a cinema recording (the Cam Rip look: haze, hot spot, keystone, judder, drift) dubbed to a
     // worn VHS, with the tape's dropout lines, tracking loss and colour faults on top. Tape softness is kept low so
     // the two blurs don't turn it to mush
-    'VHS Archive': {haze:.7,tone:.65,clip:.35,hotspot:.5,expo:.4,drift:.5,keystone:.35,judder:.5,comp:.45,soft:.3,smear:.75,noise:.07,sat:.85,vignette:.3,bloom:.2,shutter:.1,sRoom:.5,bright:1.05,sharpen:.3,chroma:.65,tracking:.35,dropout:.3,sTape:.7,vchroma:.5,vcol:.6,vstreak:.25,gen:.45,flag:.25,wob:.35,clog:.15,dline:.5,tstart:1,tloss:.3},
+    'VHS Archive': {haze:.7,tone:.65,clip:.35,hotspot:.5,expo:.4,drift:.5,keystone:.35,judder:.5,comp:.45,soft:.3,smear:.75,noise:.07,sat:.85,vignette:.3,bloom:.2,shutter:.1,sRoom:.5,bright:1.05,sharpen:.3,chroma:.65,tracking:.35,dropout:.3,sTape:.7,vchroma:.5,vcol:.6,vstreak:.25,gen:.45,flag:.25,wob:.35,clog:.15,dline:.5,tstart:1,tloss:.3,vres:.7,vbrt:.7,vwht:.7,vdep:.35},
     'Filmed TV':   {curve:.3,scan:1,lines:240,beam:.42,beamBloom:.6,hsoft:.35,bloom:.4,bright:1.4,vignette:.5,shutter:.7,dotcrawl:.35,chroma:.3,halation:.2,smear:.6},
     'Bent':        {scan:.6,lines:240,beam:.45,beamBloom:.5,hsoft:.3,bloom:.35,bright:1.3,bend:.5,chroma:.4,dotcrawl:.2,noise:.04,jitter:.05,sat:1.15},
     // a 1990s consumer set fed by a games console over composite: punchy contrast, cool white, round-cornered tube
@@ -852,7 +853,7 @@ section.collapsed > :not(.sh){display:none !important}
     // early camera phone (mid-2000s 3G phone video): tiny sensor, burnt cream-green sky, murky blacks, uneven frames
     '3G':          {phone:.7,pdrop:.7,pblur:.7,pbrk:.7,pexp:.7,pcut:.7,pmic:.7,soft:.15},
     'Datamosh':    {pdrop:.1,pbloom:.1,pmosh:.4},
-    'Tintype':     {plate:1,lexp:.45,dexp:.15,vignette:.55,edgefocus:.5,soft:.15,grain:.08,gsize:.2},
+    'Tintype':     {plate:1,lexp:.35,dexp:.15,vignette:.55,edgefocus:.5,soft:.15,grain:.08,gsize:.2},
     // Bayard direct positive: brown-to-slate paper, misty, an exposure so long that moving things fade out,
     // paper fibres and stained edges; Develop and fade is left to Adjust
     'Bayard':      {paper:1,lexp:.95,ptex:.5,pedge:.7,soft:.35,vignette:.15,grain:.05,gsize:.2},
