@@ -48,3 +48,4 @@
 048-privacy-credits.py
 049-update-note.py
 050-startup-screen.py
+051-startup-align.py
