@@ -56,9 +56,12 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== location.origin) return;
 
-  // The page: network first so updates arrive, cached copy when offline.
+  // The page's own update check asks for a fresh copy: let it go straight to the network.
+  if (req.cache === 'no-store') return;
+
+  // The page: network first (revalidated, not the browser's 10-minute copy) so updates arrive; cached copy offline.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => {
+    e.respondWith(fetch(new Request(req, {cache: 'no-cache'})).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(APP).then(c => c.put('index.html', copy)); }
       return r;
     }).catch(() => caches.match('index.html', {ignoreSearch: true})));
