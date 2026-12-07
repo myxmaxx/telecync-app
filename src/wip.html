@@ -542,6 +542,8 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · Bokeh glow, wider</b>. Big, bright lights now flood the frame with haze, as on the Super-Takumar wide open, while small sparkles keep a gentle halo and discs keep a crisper edge.</li>
+      <li><b>7 Dec 2026 · Bokeh glow</b>. Matched to a real Super-Takumar 50mm f/1.4 on a Fujifilm X-T30: bright out-of-focus lights now get the lens's wide soft glow round them, and disc edges are softer, with no bright rim.</li>
       <li><b>7 Dec 2026 · Bokeh, glints</b>. Even a single tiny glint now opens into a smooth disc, and disc edges are clean round edges with no hair-like fringe.</li>
       <li><b>7 Dec 2026 · Bokeh, even</b>. Discs from small bright spots, such as sunlight dappling a wall, fill in smooth instead of dotted: each spot's light is spread a little before the blur, so every part of the disc catches it.</li>
       <li><b>7 Dec 2026 · Bokeh, lighter</b>. Easier on the graphics chip while previewing (the blur is worked out at half size; parts in focus and exports stay full size). Smoother discs with no faint rings, and bunched discs stay see-through instead of filling in white.</li>
@@ -2224,7 +2226,7 @@ TCL.add('open', 'page opened');
   const fsDof = `
   precision highp float;
   varying vec2 uv;
-  uniform sampler2D src, dep, low, hi;
+  uniform sampler2D src, dep, low, hi, glw, glw2;
   uniform float amt, foc, asp, bok;
   uniform vec2 ins; // stay 2 source pixels inside the picture, as pass 1 does, so a stray edge line isn't spread
   float coc(float d){ return clamp(abs(d - foc) / 0.35, 0.0, 1.0) * amt; }
@@ -2259,16 +2261,24 @@ TCL.add('open', 'page opened');
         float k = clamp((cs - r) / ee + 0.5, 0.0, 1.0) * (ds >= d0 - 0.03 ? 1.0 : clamp((c0 - r) / ee + 0.5, 0.0, 1.0));
         // where this pixel sits in that sample's disc: brighter towards the rim, and cut to a cat's eye off-centre
         float u = r / max(cs, 1e-5);
-        float rim = 1.0 + 1.4 * smoothstep(0.72, 1.0, u);
+        float rim = 1.0 + 0.4 * smoothstep(0.72, 1.0, u);
         float cut = 1.0 - smoothstep(0.9, 1.05, length(0.4 * (p * 2.0 - 1.0) - o * u));
         k *= mix(1.0, rim * cut, bok);
         c = texture2D(src, p).rgb;
         a += (c * c + 10.0 * texture2D(hi, p).rgb) * k; w += k;
       }
-      vec3 m = a / w;
+      // the glow of the old single coating round bright out-of-focus lights (wide blur of their extra light)
+      // glow: each blur read at four nearby points (smooth, no blocky steps from the small copy), added with a soft
+      // limit so a blown-out sun hazes the picture without washing it out
+      vec2 g1 = vec2(0.25 * amt, 0.25 * amt * asp), g2 = 2.5 * g1;
+      float gn = 0.25 * (texture2D(glw, q + g1).a + texture2D(glw, q - g1).a + texture2D(glw, q + vec2(g1.x, -g1.y)).a + texture2D(glw, q + vec2(-g1.x, g1.y)).a);
+      float gw = 0.25 * (texture2D(glw2, q + g2).a + texture2D(glw2, q - g2).a + texture2D(glw2, q + vec2(g2.x, -g2.y)).a + texture2D(glw2, q + vec2(-g2.x, g2.y)).a);
+      vec3 gs = bok * 0.5 * (1.5 * gn + 8.0 * gw) * vec3(1.0, 0.97, 0.92);
+      vec3 m = a / w + 0.45 * (1.0 - exp(-gs / 0.45));
       // out of focus, highlights roll off gently so bunched discs stay see-through; in focus, unchanged
       vec3 sh = 0.75 + 0.25 * (1.0 - exp(-max(m - 0.75, 0.0) / 0.25)), soft = mix(m, sh, step(0.75, m));
-      gl_FragColor = vec4(sqrt(min(mix(m, soft, smoothstep(0.0, 0.3 * amt, c0)), vec3(1.0))), 1.0);
+      // a touch of fine noise, so the soft glow doesn't band
+      gl_FragColor = vec4(sqrt(min(mix(m, soft, smoothstep(0.0, 0.3 * amt, c0)), vec3(1.0))) + (rot / 6.2832 - 0.5) / 255.0, 1.0);
       return;
     }
     vec3 a = texture2D(src, q).rgb; float w = 1.0;
@@ -2292,17 +2302,29 @@ TCL.add('open', 'page opened');
   uniform vec2 tx;
   float coc(float d){ return clamp(abs(d - foc) / 0.35, 0.0, 1.0) * amt; }
   void main(){
-    vec3 e = vec3(0.0);
+    vec3 e = vec3(0.0); float g = 0.0;
     for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) {
       vec2 p = uv + (vec2(float(i), float(j)) - 3.5) * tx;
       vec3 c = texture2D(src, p).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       if (l >= 0.62) {
         float Ls = dot(texture2D(low, p).rgb, vec3(0.2126, 0.7152, 0.0722)), cs = coc(texture2D(dep, p).r);
-        float h = smoothstep(0.62, 1.0, l) * smoothstep(0.04, 0.25, l - Ls) * clamp(cs / (0.3 * amt), 0.0, 1.0);
+        float h = smoothstep(0.62, 1.0, l) * max(smoothstep(0.04, 0.25, l - Ls), 0.6 * step(0.98, l)) * clamp(cs / (0.3 * amt), 0.0, 1.0);
         e += c * c * bok * h * h;
+        g += l * l * smoothstep(0.8, 1.0, l) * (1.0 + 3.0 * step(0.985, l));
       }
     }
-    gl_FragColor = vec4(min(e / 64.0, vec3(1.0)), 1.0);
+    gl_FragColor = vec4(min(e / 64.0, vec3(1.0)), min(g / 32.0, 1.0));   // glow stored 2x larger: finer steps
+  }`;
+  // Bokeh glow: one direction of a wide soft blur (13 taps, gaussian), run across then down at an eighth of the size
+  const fsGlow = `
+  precision highp float;
+  varying vec2 uv;
+  uniform sampler2D t;
+  uniform vec2 dir;
+  void main(){
+    vec4 a = vec4(0.0); float w = 0.0;
+    for (int i = -6; i <= 6; i++) { float fi = float(i), k = exp(-0.5 * fi * fi / 9.0); a += texture2D(t, uv + dir * fi) * k; w += k; }
+    gl_FragColor = a / w;
   }`;
   // Bokeh preview: the half-size blur laid over the full picture where it is out of focus (sharp parts stay full size)
   const fsDofMix = `
@@ -2765,7 +2787,7 @@ TCL.add('open', 'page opened');
   let prog, progAcc, progAvg, tex, otex, acc, U, UA, UV, avg, avgS, avgN, avgCur = 0, avgSCur = 0, lastAvgT = 0, lastJud = -1, lastDrop = -9, phKv = 1, phKt = -1, cutAge = 99, cutThumb = null;
   // Datamosh: programs, copies of recent frames (small for movement, full size for corrections), the block
   // movement, and the state of the current mosh (bloom frames left, trail frames left)
-  let progDof, UDf, progDofMix, UDm, progHi, UHi, bkHi = null, bkHW = 0, bkHH = 0;
+  let progDof, UDf, progDofMix, UDm, progHi, UHi, bkHi = null, bkHW = 0, bkHH = 0, progGlow, UGl, bkG1 = null, bkG2 = null, bkG3 = null, bkG4 = null;
   let progLow, ULo, vhLow = null, vhLW = 0, vhLH = 0, bkLow = null, bkLW = 0, bkLH = 0;
   let progCopy, progMv, UC, UM, blSm = null, blRaw = null, blMv = null, blSW = 0, blSH = 0, blGW = 0, blGH = 0, blRW = 0, blRH = 0, blCur = 0, blRA = 0, blRB = 1, blHave = false, blLeft = 0, blTrail = 0, blSnap = false, blNext = -1, blThumb = null, blCharge = 0;
   // phone exposure meter: a 16x12 copy of each new frame, its brightness weighted to the middle
@@ -2782,12 +2804,12 @@ TCL.add('open', 'page opened');
   }
   const UN = ['dline','tstart','tloss','abl','cyl','tilt','mbloom','nbeam','vchroma','vstreak','gen','flag','wob','clog','grain','gsize','stock','reds','rolloff','fcon','fhal','weave','dens','mono','rev','bwfilt','haze','tone','clip','hotspot','expo','drift','keystone','twitter','pal','overscan','rbloom','purity','split','echo','smear','tube','cool','corner','afterglow','edgefocus','dotcrawl','tracking','dropout','shutter','bend','halation','converge','crawl','zoom','panX','panY','dof','focus','pitch','gap','dotGlow','beam','beamBloom','hsoft','curve','scan','lines','mask','aberr','bloom','vignette','noise','jitter','roll','flicker','sat','bright','maskType','tint','interlace','soft','sharpen','frame','sepia','pdmg'];
   function initGL(){
-    prog = mkProg(fs); progAcc = mkProg(fsAcc); progAvg = mkProg(fsAvg); progCopy = mkProg(fsCopy); progMv = mkProg(fsMv); progLow = mkProg(fsLow); vhLow = null; bkLow = null; progDof = mkProg(fsDof); progDofMix = mkProg(fsDofMix); progHi = mkProg(fsHi); bkHi = null; if (DA) { DA.fb = null; DA.hb = null; }
+    prog = mkProg(fs); progAcc = mkProg(fsAcc); progAvg = mkProg(fsAvg); progCopy = mkProg(fsCopy); progMv = mkProg(fsMv); progLow = mkProg(fsLow); vhLow = null; bkLow = null; progDof = mkProg(fsDof); progDofMix = mkProg(fsDofMix); progHi = mkProg(fsHi); bkHi = null; progGlow = mkProg(fsGlow); bkG1 = null; bkG2 = null; bkG3 = null; bkG4 = null; if (DA) { DA.fb = null; DA.hb = null; }
     blSm = null; blRaw = null; blMv = null; blHave = false; blLeft = 0; blTrail = 0;
     gl.useProgram(prog);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-    [prog, progAcc, progAvg, progCopy, progMv, progLow, progDof, progDofMix, progHi].forEach(pr => { const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); });
+    [prog, progAcc, progAvg, progCopy, progMv, progLow, progDof, progDofMix, progHi, progGlow].forEach(pr => { const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); });
     tex = mkTex();
     otex = mkTex();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -2801,7 +2823,8 @@ TCL.add('open', 'page opened');
     U = {}; ['tex','texPrev','res','time','orig','osdTex','avgTex','avgSTex','splitX','lite','vt','dlTex','dlOn','tdmg'].concat(UN).forEach(n => U[n] = gl.getUniformLocation(prog, n));
     UA = {}; ['src','prev','ghost','first','chroma','glowK','tvs','pal','comp','accRes','vcol','srcIn','plate','dexp','lexpK','dzoom','dmix','dblA','dblB','paper','ptex','pedge','devf','vtime','vdur','phone','pblur','pbrk','phK','pcut','cutB','mvTex','rawA','rawB','bloomOn','moshX','mvScale','mvGrid','lowTex','vres','vbrt','vwht','vdep'].forEach(n => UA[n] = gl.getUniformLocation(progAcc, n));
     ULo = {src: gl.getUniformLocation(progLow, 'src'), lres: gl.getUniformLocation(progLow, 'lres')};
-    UDf = {}; ['src','dep','low','hi','amt','foc','asp','ins','bok'].forEach(n => UDf[n] = gl.getUniformLocation(progDof, n));
+    UDf = {}; ['src','dep','low','hi','glw','glw2','amt','foc','asp','ins','bok'].forEach(n => UDf[n] = gl.getUniformLocation(progDof, n));
+    UGl = {}; ['t','dir'].forEach(n => UGl[n] = gl.getUniformLocation(progGlow, n));
     UHi = {}; ['src','dep','low','amt','foc','bok','tx'].forEach(n => UHi[n] = gl.getUniformLocation(progHi, n));
     UDm = {}; ['src','dep','hlf','amt','foc','px','ins'].forEach(n => UDm[n] = gl.getUniformLocation(progDofMix, n));
     UC = {src: gl.getUniformLocation(progCopy, 'src')};
@@ -3513,7 +3536,7 @@ TCL.add('open', 'page opened');
         const bAmt = 0.012 * P.tdof / 0.7 * (1 + 0.8 * (P.tbok || 0));
         if (bokOn) {
           const qw = Math.max(4, accW >> 3), qh = Math.max(4, accH >> 3);
-          if (!bkHi || bkHW !== qw || bkHH !== qh) { bkHi = mkFB(qw, qh); bkHW = qw; bkHH = qh; }
+          if (!bkHi || bkHW !== qw || bkHH !== qh) { bkHi = mkFB(qw, qh); bkG1 = mkFB(qw, qh); bkG2 = mkFB(qw, qh); bkG3 = mkFB(qw, qh); bkG4 = mkFB(qw, qh); bkHW = qw; bkHH = qh; }
           gl.useProgram(progHi); gl.bindFramebuffer(gl.FRAMEBUFFER, bkHi.f); gl.viewport(0, 0, qw, qh);
           gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bkLow.t);
           gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, DA.tex);
@@ -3521,10 +3544,26 @@ TCL.add('open', 'page opened');
           gl.uniform1i(UHi.src, 0); gl.uniform1i(UHi.dep, 2); gl.uniform1i(UHi.low, 3);
           gl.uniform1f(UHi.amt, bAmt); gl.uniform1f(UHi.foc, foc); gl.uniform1f(UHi.bok, P.tbok || 0); gl.uniform2f(UHi.tx, 1 / Math.max(1, accW), 1 / Math.max(1, accH));
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          // the glow: blur the spread highlights wide, across then down; the spread scales with the blur (about the
+          // disc's radius per sigma), so the halo reaches about four times the disc's radius
+          const sg = 0.6 * bAmt;
+          gl.useProgram(progGlow); gl.uniform1i(UGl.t, 6);
+          gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, bkHi.t);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, bkG1.f); gl.uniform2f(UGl.dir, sg, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.bindTexture(gl.TEXTURE_2D, bkG1.t);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, bkG2.f); gl.uniform2f(UGl.dir, 0, sg * accW / Math.max(1, accH)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          // and the wide haze, about three times as wide, run on from the near halo (two passes each way, so it stays
+          // smooth)
+          const ay = accW / Math.max(1, accH);
+          [[bkG2, bkG3, 2 * sg, 0], [bkG3, bkG4, 2 * sg, 0], [bkG4, bkG3, 0, 2 * sg * ay], [bkG3, bkG4, 0, 2 * sg * ay]].forEach(([a, b, dx, dy]) => {
+            gl.bindTexture(gl.TEXTURE_2D, a.t); gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.uniform2f(UGl.dir, dx, dy); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          });
           gl.useProgram(progDof);
           if (halfOn) { gl.bindFramebuffer(gl.FRAMEBUFFER, DA.hb.f); gl.viewport(0, 0, hw, hh); }
           else { gl.bindFramebuffer(gl.FRAMEBUFFER, DA.fb.f); gl.viewport(0, 0, accW, accH); }
           gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, bkHi.t); gl.uniform1i(UDf.hi, 4);
+          gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, bkG2.t); gl.uniform1i(UDf.glw, 6);
+          gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, bkG4.t); gl.uniform1i(UDf.glw2, 7);
           gl.activeTexture(gl.TEXTURE0);
         }
         gl.uniform1f(UDf.amt, bAmt); gl.uniform1f(UDf.bok, P.tbok || 0); gl.uniform1f(UDf.foc, foc); gl.uniform1f(UDf.asp, accW / Math.max(1, accH)); gl.uniform2f(UDf.ins, 2.5 / Math.max(8, srcW), 2.5 / Math.max(8, srcH));
