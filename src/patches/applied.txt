@@ -42,3 +42,4 @@
 042-preset-tweaks.py
 043-phone-speed.py
 044-export-diagnostics.py
+045-3g-phone-mic.py

@@ -495,6 +495,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>7 Dec 2026 · 3G sound</b>. The 3G preset’s Phone mic comes down from 70 to 5.</li>
       <li><b>7 Dec 2026 · Export diagnostics</b>. If the fast export gives up and the clip is recorded in real time instead, the finished message now says so and why. The export summary (size, time, Depth of field speed) is kept after saving, next to “Saved as”.</li>
       <li><b>7 Dec 2026 · Faster Depth of field exports on phones</b>. The depth model times itself during an export: where it is slow, it works out the depth for 1 frame in 2, 3 or 4 (never less than about 8 times a second) and reuses it in between, with a fresh one at every cut. Fast machines still work it out for every frame. Without WebGPU it also works on a slightly smaller picture. After an export, the line under the video says how long the depth took and how often it ran.</li>
       <li><b>7 Dec 2026 · VHS Archive and Tintype</b>. VHS Archive gets the new tape look: Tape softness, Bright streaks and Dull whites at 70, Depth at 35. VHS’s Depth comes down from 70 to 35 too. Tintype’s Long exposure comes down from 45 to 35.</li>
@@ -853,7 +854,7 @@ section.collapsed > :not(.sh){display:none !important}
     // wet-plate tintype: blue-sensitive plate tones, sharp centre melting to the edges, a long exposure that
     // smears movement, and a faint second exposure from earlier in the clip; damage is left to Adjust
     // early camera phone (mid-2000s 3G phone video): tiny sensor, burnt cream-green sky, murky blacks, uneven frames
-    '3G':          {phone:.7,pdrop:.7,pblur:.7,pbrk:.7,pexp:.7,pcut:.7,pmic:.7,soft:.15},
+    '3G':          {phone:.7,pdrop:.7,pblur:.7,pbrk:.7,pexp:.7,pcut:.7,pmic:.05,soft:.15},
     'Datamosh':    {pdrop:.1,pbloom:.1,pmosh:.4},
     'Tintype':     {plate:1,lexp:.35,dexp:.15,vignette:.55,edgefocus:.5,soft:.15,grain:.08,gsize:.2},
     // Bayard direct positive: brown-to-slate paper, misty, an exposure so long that moving things fade out,
