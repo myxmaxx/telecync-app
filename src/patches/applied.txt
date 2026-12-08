@@ -62,3 +62,4 @@
 062-bokeh-glints.py
 063-bokeh-glow.py
 064-bokeh-glow-wide.py
+065-bokeh-preview-glow.py
