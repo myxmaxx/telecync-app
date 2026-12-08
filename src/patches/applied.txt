@@ -66,3 +66,4 @@
 066-swirl.py
 067-swirl-gentler.py
 068-orig-photo.py
+069-footer-line.py
