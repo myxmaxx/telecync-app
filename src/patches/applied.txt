@@ -64,3 +64,4 @@
 064-bokeh-glow-wide.py
 065-bokeh-preview-glow.py
 066-swirl.py
+067-swirl-gentler.py
