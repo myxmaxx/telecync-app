@@ -67,3 +67,7 @@
 067-swirl-gentler.py
 068-orig-photo.py
 069-footer-line.py
+070-bourgeois.py
+071-bourgeois-dark.py
+072-bourgeois-skin.py
+073-bourgeois-greens-skin.py
