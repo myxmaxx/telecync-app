@@ -79,3 +79,4 @@
 079-rayograph-depth.py
 080-rayograph-trace.py
 081-rayograph-translucency.py
+082-caravaggio.py
