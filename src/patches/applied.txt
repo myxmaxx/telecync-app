@@ -80,3 +80,4 @@
 080-rayograph-trace.py
 081-rayograph-translucency.py
 082-caravaggio.py
+083-caravaggio-edges.py
