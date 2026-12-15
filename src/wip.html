@@ -542,6 +542,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>15 Dec 2026 · Rayograph: the face comes back</b>. The faint trace of the face inside the shape is back to its first strength, so hair against bare skin, such as a fringe or a shaved side, prints as it did. The way the whole depth decides what lies on the paper stays.</li>
       <li><b>15 Dec 2026 · Rayograph: close-ups</b>. In a close-up, the face printed with a grey band and a hard edge at the hairline, and sometimes dark holes. Bright skin let through too much light compared with dark hair, and the nearest point (the tip of the nose) decided what lay on the paper. Now skin and hair print alike, with only a faint trace of the face, and the whole depth of the picture decides what lies on the paper, so a face filling the frame stays solid while a wide shot still separates the person from the room.</li>
       <li><b>15 Dec 2026 · Rayograph</b>. A new Film preset: a photogram, as Man Ray and Moholy-Nagy made them. The subject is laid on the paper and lit from above, so it prints as a glowing cream shape on warm black; the nearest parts print sharp and the further away, the softer the edge. Toned from a real 1920s photogram. It uses the depth model from Depth of field (downloaded once, then offline).</li>
       <li><b>15 Dec 2026 · Memory, a decaying daguerreotype</b>. Memory is now a daguerreotype that forgets: the picture turns to silver, with ghosts where things move, and as a shot goes on, tarnish from real decayed plates (Library of Congress) creeps in slowly from the damaged parts and the edges and spreads, carried with the picture as it moves. Her face is kept clear. The plate's dented metal bends the picture and catches a slowly moving light. At a cut the old plate fades away over a couple of seconds while a new one begins. Voice holds and Déjà vu still work.</li>
@@ -2399,7 +2400,7 @@ TCL.add('open', 'page opened');
   // how much light this part stops: nearly solid, a faint trace of features (darker features stop a little more)
   float STOP(vec2 q, out float o){ q = clamp(q, ins, 1.0 - ins); float d = D(q); o = OBJ(d);
     float L = dot(texture2D(src, q).rgb, vec3(0.299, 0.587, 0.114));
-    return o * clamp(1.0 + 0.06 * (0.5 - L), 0.97, 1.0); } // the print is steep at low light: keep the trace faint
+    return o * clamp(1.02 + 0.2 * (0.5 - L), 0.9, 1.0); } // the trace: darker parts (hair) stop more light than bare skin
   void main(){
     vec2 q = vec2(uv.x, 1.0 - uv.y);
     float o0, s0 = STOP(q, o0), d0 = D(clamp(q, ins, 1.0 - ins));
