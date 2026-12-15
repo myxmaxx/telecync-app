@@ -71,3 +71,6 @@
 071-bourgeois-dark.py
 072-bourgeois-skin.py
 073-bourgeois-greens-skin.py
+074-strong-halation.py
+075-memory.py
+076-filmed-tv.py
