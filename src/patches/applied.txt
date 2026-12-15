@@ -78,3 +78,4 @@
 078-rayograph.py
 079-rayograph-depth.py
 080-rayograph-trace.py
+081-rayograph-translucency.py
