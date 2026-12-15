@@ -74,3 +74,5 @@
 074-strong-halation.py
 075-memory.py
 076-filmed-tv.py
+077-dag-memory.py
+078-rayograph.py
