@@ -101,6 +101,15 @@ def build(wip_path, out_dir):
 
     (out / "index.html").write_text(src, encoding="utf-8")
 
+    # 6. Memory's plates (Library of Congress daguerreotypes, src/plates/*.jpg): copied next to the page, which
+    #    loads them as plates/<name>.jpg, and kept by the service worker so Memory works offline. If none are there
+    #    yet, the app still builds; Memory then waits for them.
+    plates = sorted(pathlib.Path(__file__).with_name("plates").glob("*.jpg"))
+    if plates:
+        (out / "plates").mkdir(exist_ok=True)
+        for p in plates:
+            (out / "plates" / p.name).write_bytes(p.read_bytes())
+
     manifest = {
         "id": "./",
         "name": APP_NAME,
@@ -134,9 +143,10 @@ def build(wip_path, out_dir):
         if p.is_file() and p.name != "sw.js":
             h.update(p.read_bytes())
     sw = pathlib.Path(__file__).with_name("sw.template.js").read_text()
-    (out / "sw.js").write_text(sw.replace("__VERSION__", h.hexdigest()[:12]))
+    sw = sw.replace("__VERSION__", h.hexdigest()[:12]).replace("__PLATES__", json.dumps(["plates/" + p.name for p in plates]))
+    (out / "sw.js").write_text(sw)
     (out / ".nojekyll").write_text("")
-    print(f"built {out}/ ({len(src)//1024} KB page)")
+    print(f"built {out}/ ({len(src)//1024} KB page, {len(plates)} plates)")
 
 
 if __name__ == "__main__":

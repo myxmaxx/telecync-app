@@ -3,8 +3,9 @@ const VERSION = '__VERSION__';
 const APP = 'tc-app-' + VERSION;
 const FONTS = 'tc-fonts';
 const SHARE = 'tc-share';
+// the page and its own files; build.py adds Memory's plates (plates/*.jpg) when they are in src/plates
 const CORE = ['./', 'index.html', 'manifest.webmanifest',
-  'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'];
+  'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'].concat(__PLATES__);
 
 // the export library (Mediabunny, pinned) comes from jsDelivr; fetch it at install so export works offline too
 const LIB = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/dist/bundles/mediabunny.min.mjs';
