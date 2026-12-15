@@ -542,6 +542,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>15 Dec 2026 · Rayograph: close-ups</b>. In a close-up, the face printed with a grey band and a hard edge at the hairline, and sometimes dark holes. Bright skin let through too much light compared with dark hair, and the nearest point (the tip of the nose) decided what lay on the paper. Now skin and hair print alike, with only a faint trace of the face, and the whole depth of the picture decides what lies on the paper, so a face filling the frame stays solid while a wide shot still separates the person from the room.</li>
       <li><b>15 Dec 2026 · Rayograph</b>. A new Film preset: a photogram, as Man Ray and Moholy-Nagy made them. The subject is laid on the paper and lit from above, so it prints as a glowing cream shape on warm black; the nearest parts print sharp and the further away, the softer the edge. Toned from a real 1920s photogram. It uses the depth model from Depth of field (downloaded once, then offline).</li>
       <li><b>15 Dec 2026 · Memory, a decaying daguerreotype</b>. Memory is now a daguerreotype that forgets: the picture turns to silver, with ghosts where things move, and as a shot goes on, tarnish from real decayed plates (Library of Congress) creeps in slowly from the damaged parts and the edges and spreads, carried with the picture as it moves. Her face is kept clear. The plate's dented metal bends the picture and catches a slowly moving light. At a cut the old plate fades away over a couple of seconds while a new one begins. Voice holds and Déjà vu still work.</li>
       <li><b>15 Dec 2026 · Filmed TV, rebuilt</b>. Filmed TV now matches a real camera filming a CRT in a dark room, measured from Skinamarink. Two new Tape controls: <b>Camera beat</b> (the screen flickers brighter and darker every other frame, in bands whose edges roll slowly up the picture) and <b>Camera noise</b> (coarse, coloured noise strongest in the shadows). They replace the single rolling band in Filmed TV; Shutter mis-sync stays for Cam Rip and VHS Archive.</li>
@@ -2390,19 +2391,21 @@ TCL.add('open', 'page opened');
   precision highp float;
   varying vec2 uv;
   uniform sampler2D src, dep;
-  uniform float foc, asp, hasDep, amt;
+  uniform float foc, asp, hasDep, amt, thr;
   uniform vec2 ins;
   float D(vec2 q){ return hasDep > 0.5 ? texture2D(dep, q).r : mix(0.25, 0.95, dot(texture2D(src, q).rgb, vec3(0.299, 0.587, 0.114))); }
-  float OBJ(float d){ return smoothstep(foc - 0.44, foc - 0.32, d); }
+  // on the paper: nearer than where this frame's depth splits into subject and background
+  float OBJ(float d){ return smoothstep(thr - 0.06, thr + 0.06, d); }
   // how much light this part stops: nearly solid, a faint trace of features (darker features stop a little more)
   float STOP(vec2 q, out float o){ q = clamp(q, ins, 1.0 - ins); float d = D(q); o = OBJ(d);
     float L = dot(texture2D(src, q).rgb, vec3(0.299, 0.587, 0.114));
-    return o * clamp(1.02 + 0.2 * (0.5 - L), 0.9, 1.0); }
+    return o * clamp(1.0 + 0.06 * (0.5 - L), 0.97, 1.0); } // the print is steep at low light: keep the trace faint
   void main(){
     vec2 q = vec2(uv.x, 1.0 - uv.y);
     float o0, s0 = STOP(q, o0), d0 = D(clamp(q, ins, 1.0 - ins));
-    // height above the paper: the nearest parts (near the focus, the nearest large thing) touch it
-    float hgt = pow(clamp((foc + 0.01 - d0) / 0.3, 0.0, 1.0), 1.5) * o0 + 0.1 * (1.0 - o0);
+    // height above the paper, across the subject's own depth: the nearest parts touch it, the back of the subject
+    // (at the split) is highest
+    float hgt = pow(clamp((foc + 0.01 - d0) / max(0.12, foc - thr), 0.0, 1.0), 1.5) * o0 + 0.1 * (1.0 - o0);
     // the soft shadow: a gaussian of the stop over about 3% of the width, and of the shape itself wider, for the
     // brighter middle of each shape
     vec2 sc = vec2(1.0, asp) * amt;
@@ -3129,7 +3132,7 @@ TCL.add('open', 'page opened');
     UA = {}; ['src','prev','ghost','first','chroma','glowK','tvs','pal','comp','accRes','vcol','srcIn','plate','dexp','lexpK','dzoom','dmix','dblA','dblB','paper','ptex','pedge','devf','vtime','vdur','phone','pblur','pbrk','phK','pcut','cutB','mvTex','rawA','rawB','bloomOn','moshX','mvScale','mvGrid','lowTex','vres','vbrt','vwht','vdep'].forEach(n => UA[n] = gl.getUniformLocation(progAcc, n));
     ULo = {src: gl.getUniformLocation(progLow, 'src'), lres: gl.getUniformLocation(progLow, 'lres')};
     UDf = {}; ['src','dep','low','hi','glw','glw2','amtU','foc','asp','ins','bok','sw'].forEach(n => UDf[n] = gl.getUniformLocation(progDof, n));
-    URy = {}; ['src','dep','foc','asp','hasDep','amt','ins'].forEach(n => URy[n] = gl.getUniformLocation(progRay, n));
+    URy = {}; ['src','dep','foc','asp','hasDep','amt','ins','thr'].forEach(n => URy[n] = gl.getUniformLocation(progRay, n));
     UGl = {}; ['t','dir'].forEach(n => UGl[n] = gl.getUniformLocation(progGlow, n));
     UHi = {}; ['src','dep','low','amt','foc','bok','tx'].forEach(n => UHi[n] = gl.getUniformLocation(progHi, n));
     UDm = {}; ['src','dep','hlf','glw','glw2','amt','foc','px','ins','bok','asp'].forEach(n => UDm[n] = gl.getUniformLocation(progDofMix, n));
@@ -3177,7 +3180,16 @@ TCL.add('open', 'page opened');
   // kept as RGBA: the plate (levelled to the same silver), its tarnish (blurred wide), its detail (blurred a little),
   // and how damaged it is; plus a small damage map for placing the crop away from the face
   const DG_NAMES = ['p31c', 'p34', 'p35', 'p36', 'p39', 'p40', 'p41'];
-  let progRay = null, URy = null, rayFB = null, rayW = 0, rayH = 0; // Rayograph
+  let progRay = null, URy = null, rayFB = null, rayW = 0, rayH = 0, raySS = null, rayThr = null; // Rayograph
+  // Rayograph: where this frame's depth divides best into subject and background (Otsu on the model's samples)
+  function rayOtsu(ss){
+    const n = 64, h = new Float64Array(n); for (const v of ss) h[Math.min(n - 1, Math.max(0, Math.floor(v * n)))]++;
+    let tot = 0, sum = 0; for (let i = 0; i < n; i++) { tot += h[i]; sum += i * h[i]; }
+    let wB = 0, sB = 0, best = -1, bi = n / 2;
+    for (let i = 0; i < n; i++) { wB += h[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * h[i];
+      const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; bi = i + 1; } }
+    return bi / n;
+  }
   let progDag = null, UD = null, dgPl = null, dgReq = false, dgS = null, dgOld = null, dgSm = null, dgMvF = null;
   let dgW = 0, dgH = 0, dgSmW = 0, dgSmH = 0, dgGW = 0, dgGH = 0, dgCur = 0, dgSmCur = 0, dgHave = false, dgT0 = null, dgCutT = -99, dgLastT = 0, dgFr = 0;
   let dgA = 0, dgB = 1, dgPA = [0, 0, 1, 1], dgPB = [0, 0, 1, 1];
@@ -4023,7 +4035,11 @@ TCL.add('open', 'page opened');
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, hd ? DA.tex : srcNow);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcNow);
         gl.uniform1i(URy.src, 0); gl.uniform1i(URy.dep, 2); gl.uniform1f(URy.hasDep, hd ? 1 : 0);
-        gl.uniform1f(URy.foc, hd ? Math.max(0.5, DA.focus) : 0.86); gl.uniform1f(URy.asp, accW / Math.max(1, accH));
+        // the split, eased over frames (snapped on a fresh start, a cut or in an export, where each frame has its own depth)
+        if (hd && DA.ss && DA.ss !== raySS) { raySS = DA.ss; const o = Math.min(0.8, Math.max(0.2, rayOtsu(DA.ss)));
+          rayThr = (rayThr == null || accFresh || vf) ? o : rayThr * 0.75 + o * 0.25; }
+        const foc = hd ? Math.max(0.5, DA.focus) : 0.86, thr = hd && rayThr != null ? Math.min(rayThr, foc - 0.12) : 0.48;
+        gl.uniform1f(URy.foc, foc); gl.uniform1f(URy.thr, thr); gl.uniform1f(URy.asp, accW / Math.max(1, accH));
         gl.uniform1f(URy.amt, 0.029 * Math.min(1, P.ray)); gl.uniform2f(URy.ins, 2.5 / Math.max(8, srcW), 2.5 / Math.max(8, srcH));
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         srcNow = rayFB.t;
