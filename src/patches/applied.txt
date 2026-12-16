@@ -83,3 +83,4 @@
 083-caravaggio-edges.py
 084-chronophotography.py
 085-chrono-flip.py
+086-pose-chrono.py
