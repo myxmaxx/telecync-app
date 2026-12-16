@@ -542,6 +542,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>16 Dec 2026 · Chronophotography: plate fix</b>. The plate no longer turns upside down every frame, which printed every pose twice, once mirrored.</li>
       <li><b>16 Dec 2026 · Chronophotography</b>. A new Film preset after Etienne-Jules Marey's photographs of movement: the room goes dark and a moving person becomes a pale figure, caught every quarter of a second on the same plate, so a movement fans out into a row of poses, in albumen sepia with dust and scratches. Two adjustments: <b>Shutter drag</b> freezes each pose with the smear of the moment before behind it, and <b>Solarisation</b> outlines every pose in silver and dark lines, as Man Ray did. Best on someone walking, dancing or jumping across a wide shot.</li>
       <li><b>16 Dec 2026 · Caravaggio: lost edges</b>. Caravaggio no longer looks cut out. The shadow side of a figure now sinks into the dark at its outline, as in his paintings, while the lit side stays crisp; the line is softly blended; dark hair melts into the black without a pale rim; and the light now finds the face, wherever it turns: Light from is measured from the side the face looks towards. Violet hair no longer turns plum.</li>
       <li><b>16 Dec 2026 · Caravaggio</b>. A new Film preset, matched to six of his paintings. One light from high on the left falls on whatever faces it, and everything behind the person sinks into near-black, with a faint glow in the dark beside them; skin turns golden and shadows a warm brown. <b>Hard light</b> goes from Judith's soft light to David's hard one, and <b>Light from</b> swings the lamp from the left, over the top, to the right. It uses the depth model from Depth of field.</li>
@@ -2554,7 +2555,7 @@ TCL.add('open', 'page opened');
   float FIG(vec2 q){ float L = LU(q);
     float k = hasDep > 0.5 ? smoothstep(0.08, 0.2, texture2D(dep, C(q)).r - texture2D(rmd, vec2(0.5, C(q).y)).r) : smoothstep(0.55, 0.85, L);
     return (0.45 + 0.55 * clamp((L - 0.08) / 0.75, 0.0, 1.0)) * k; }`;
-  // the state, in its own coordinates (uv): r the plate, g the plate with drag, b the running smear. Each exposure
+  // the state, read where the pixel sits (q: uv runs downwards, so reading a target at uv turns it over): r the plate, g the plate with drag, b the running smear. Each exposure
   // adds light to the plate (a screen: overlaps go brighter, translucent)
   const fsChrS = `
   precision highp float;
@@ -2565,7 +2566,7 @@ TCL.add('open', 'page opened');
   ` + chrFig + `
   void main(){
     vec2 q = vec2(uv.x, 1.0 - uv.y);
-    vec4 s = reset > 0.5 ? vec4(0.0) : texture2D(st, uv);
+    vec4 s = reset > 0.5 ? vec4(0.0) : texture2D(st, q);
     float f = FIG(q);
     float drag = mix(s.b, f, dk);
     float df = max(f, 0.55 * drag);
@@ -2594,12 +2595,12 @@ TCL.add('open', 'page opened');
   void main(){
     vec2 q = vec2(uv.x, 1.0 - uv.y);
     vec3 pic = texture2D(src, C(q)).rgb;
-    float v = LIVE(q, uv);
+    float v = LIVE(q, q);
     if (sol > 0.0) {
       // Sabattier: the curve folds over (the brightest turn back to silver-grey); a thin dark Mackie line where
-      // light meets dark (q runs down, uv up)
+      // light meets dark
       vec2 dx = vec2(px.x * 1.5, 0.0), dy = vec2(0.0, px.y * 1.5);
-      float gx = LIVE(q + dx, uv + dx) - LIVE(q - dx, uv - dx), gy = LIVE(q + dy, uv - dy) - LIVE(q - dy, uv + dy);
+      float gx = LIVE(q + dx, q + dx) - LIVE(q - dx, q - dx), gy = LIVE(q + dy, q + dy) - LIVE(q - dy, q - dy);
       float r = clamp(1.9 * v * (1.0 - v) * 1.045 + 0.18 * v, 0.0, 1.0);
       float mk = clamp(length(vec2(gx, gy)) * 8.8 - 0.15, 0.0, 1.0);
       v = mix(v, r * (1.0 - 0.8 * mk), sol);
