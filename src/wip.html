@@ -425,6 +425,35 @@ section.collapsed > :not(.sh){display:none !important}
 #logBox .btnRow{margin:8px 0}
 #logText{white-space:pre-wrap;word-break:break-word;font:10px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mid);max-height:260px;overflow:auto;margin:8px 0 0}
 #changelog a{color:var(--mid)}
+/* keys instead of pills (097): separate keys; the chosen one sunk in, with a green light on the panel just above it */
+.seg{border:0;border-radius:3px;padding:8px 11px 9px;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a3a7ae;
+  background:linear-gradient(#2b2d31,#1c1d20);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 -2px 0 rgba(0,0,0,.4) inset,0 2px 3px rgba(0,0,0,.7);position:relative;justify-content:center;gap:6px}
+.seg.on{color:#f2f4f5;background:linear-gradient(#141516,#1d1f21);box-shadow:0 2px 4px rgba(0,0,0,.75) inset}
+.seg.on::before{content:"";position:absolute;left:50%;top:-7px;width:14px;height:3px;margin-left:-7px;border-radius:1px;background:var(--osd);box-shadow:0 0 6px var(--osd)}
+.seg b{text-transform:none;letter-spacing:.04em}
+.pattern,.trim{gap:7px;padding-top:7px;margin-top:-6px}
+#proRow{gap:6px;padding-top:7px;margin-top:-8px}
+#cropRow{margin-top:10px}
+/* actions (Reset, Random, Undo, Adjust position, Centre): flatter keys, no light; they do something, they don't choose */
+.resetBtn{border:0;border-radius:3px;padding:8px 12px 9px;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a3a7ae;position:relative;
+  background:#1f2023;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 1px 2px rgba(0,0,0,.6)}
+.resetBtn:active,.resetBtn.on{color:#f2f4f5;background:#17181a;box-shadow:0 2px 3px rgba(0,0,0,.7) inset}
+.btnRow{padding-top:7px}
+.resetBtn.on::before{content:"";position:absolute;left:50%;top:-7px;width:14px;height:3px;margin-left:-7px;border-radius:1px;background:var(--osd);box-shadow:0 0 6px var(--osd)}
+.exportBtn{border-radius:3px;padding:12px 16px 13px;font:600 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#141516;
+  background:linear-gradient(#ecede9,#cfd1cc);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -3px 0 rgba(0,0,0,.18) inset,0 2px 4px rgba(0,0,0,.7)}
+.exportBtn:active:not(:disabled){background:linear-gradient(#cdcfca,#dcddd9);box-shadow:0 2px 4px rgba(0,0,0,.35) inset}
+/* a section's fold mark: a minus when open, a plus when folded (was an arrowhead) */
+.chev{width:11px;height:11px;border:0;position:relative;transform:none;transition:none;margin-right:2px}
+.chev::before,.chev::after{content:"";position:absolute;left:0;top:5px;width:11px;height:1.5px;background:var(--mid);border-radius:1px}
+.chev::after{display:none;transform:rotate(90deg)}
+section.collapsed .chev{transform:none}
+section.collapsed .chev::after{display:block}
+/* the footer: small flat keys */
+#fbar{gap:6px}
+#fbar .fseg{font-size:9.5px;padding:6px 9px 7px;color:#7d8187;background:#18191b;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+#fbar .fseg.on{color:#e6e8ea;background:#141516;box-shadow:0 2px 3px rgba(0,0,0,.7) inset}
+.fseg.err:not(.on)::before{content:"";position:absolute;left:50%;top:-7px;width:14px;height:3px;margin-left:-7px;border-radius:1px;background:#ff5a48;box-shadow:0 0 6px #ff5a48}
 </style>
 </head>
 <body>
@@ -478,7 +507,7 @@ section.collapsed > :not(.sh){display:none !important}
       <section>
         <button class="sh" aria-expanded="true"><span class="lbl">Crop</span><i class="chev"></i></button>
         <div class="pattern" id="crops"></div>
-        <div class="row" id="cropRow"><span class="k">Zoom</span><input class="win" id="v_cropZ" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Crop zoom"><button class="pm zb" id="cropZ0" aria-label="Zoom all the way out">0</button><button class="pm" id="cropZm" aria-label="Zoom out">−</button><button class="pm" id="cropZp" aria-label="Zoom in">+</button></div>
+        <div class="row" id="cropRow"><span class="kw"><span class="k">Zoom</span><button class="pm hq" id="zoomQ" aria-label="What Zoom does" aria-expanded="false">?</button></span><input class="win" id="v_cropZ" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Crop zoom"><button class="pm zb" id="cropZ0" aria-label="Zoom all the way out">0</button><button class="pm" id="cropZm" aria-label="Zoom out">−</button><button class="pm" id="cropZp" aria-label="Zoom in">+</button></div>
         <div class="btnRow"><button class="resetBtn" id="cropAdj">Adjust position</button><button class="resetBtn" id="cropCtr">Centre</button></div>
         <div class="note" id="cropNote">Cropped before the effects, so lines, mask and curvature fit the new shape and the export is that shape.</div>
       </section>
@@ -496,11 +525,11 @@ section.collapsed > :not(.sh){display:none !important}
       </section>
       <section>
         <button class="sh" aria-expanded="true"><span class="lbl">Adjust</span><i class="chev"></i></button>
-        <div id="proRow"><button class="seg" id="proBtn" type="button" aria-pressed="false">Pro</button></div>
+        <div id="proRow" class="pattern"><button class="seg" id="basicBtn" type="button">Basic</button><button class="seg" id="proBtn" type="button" aria-pressed="false">Pro</button></div>
         <div class="pattern pgroups" id="pgroups2"></div>
         <div class="tabs" id="tabs"></div>
         <div id="controls"></div>
-        <div class="btnRow"><button class="resetBtn" id="resetAll">Reset to zero</button><button class="resetBtn" id="randomise">Randomise</button><button class="resetBtn" id="undo" disabled>Undo</button></div>
+        <div class="btnRow"><button class="resetBtn" id="resetAll">Reset</button><button class="resetBtn" id="randomise">Random</button><button class="resetBtn" id="undo" disabled>Undo</button></div>
       </section>
       <section id="curateSec" hidden>
         <button class="sh" aria-expanded="true"><span class="lbl">Curate</span><i class="chev"></i></button>
@@ -542,6 +571,7 @@ section.collapsed > :not(.sh){display:none !important}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>17 Dec 2026 · Keys</b>. The rounded buttons are gone. Every choice is now a key: the chosen one sits pressed in, with a small green light above it. Pro is a Basic / Pro switch, and the other buttons are keys too. Reset to zero is now <b>Reset</b> and Randomise is <b>Random</b>. Zoom has room to breathe under the crop shapes, and Crop and Zoom each have a ? explaining them. Sections fold with a minus and open with a plus. Nothing else changes.</li>
       <li><b>17 Dec 2026 · Caravaggio: a shadow side</b>. The light now comes low from the side, so the face has a lit side and a shadow side, softening into the dark round the head. A face looking at the camera is lit from the side Light from sets; a turned face from the side it looks towards. Hard light runs from Judith's soft fall-off to David's sharp one. Highlights roll off instead of turning white.</li>
       <li><b>17 Dec 2026 · Caravaggio, from the face</b>. Caravaggio no longer relights from the depth (the bands of light are gone). One broad light falls across the figure, the footage's own shading is deepened, and the face is shaded from its real shape, found by the face model. The footage keeps its own colours.</li>
       <li><b>17 Dec 2026 · Eye focus</b>. Depth of field focuses on the eyes when there is a face, the way a camera's eye autofocus does, instead of on the nearest thing (a hand or a microphone held up to the camera no longer takes the focus). Raise Focus point to choose it yourself, as before.</li>
@@ -4236,6 +4266,31 @@ TCL.add('open', 'page opened');
     b.onclick = () => { if (recording || crop.ar === v) return; crop.ar = v; try { localStorage.setItem('crtCropAr', v); } catch (e) {} cropChanged(true); };
     $('crops').appendChild(b);
   });
+  // a ? for Crop (at the end of its keys) and for Zoom, opening an explanation below, like every other control
+  (() => {
+    // Crop's ? sits on the heading line, lined up with Zoom's ? (its keys fill the row); outside the heading button, so
+    // pressing it never folds the section
+    const q = document.createElement('button'); q.className = 'pm hq'; q.id = 'cropQ'; q.textContent = '?';
+    const qw = document.createElement('div'); qw.style.cssText = 'position:relative;height:0';
+    q.style.cssText = 'position:absolute;right:188px;top:-33px;width:24px;height:24px;font-size:13px';
+    qw.appendChild(q); $('crops').before(qw);
+    // lined up with Zoom's ? below it
+    const place = () => { const z = $('zoomQ').getBoundingClientRect(), w = qw.getBoundingClientRect(); if (z.width && w.width) { q.style.right = 'auto'; q.style.left = (z.left - w.left) + 'px'; } };
+    requestAnimationFrame(place); addEventListener('resize', place); addEventListener('load', place);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    const wire = (btn, label, html, after) => {
+      const dr = document.createElement('div'); dr.className = 'hdraw'; dr.hidden = true; dr.innerHTML = html; after.after(dr);
+      const shut = () => { dr.hidden = true; btn.textContent = '?'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', `What ${label} does`); };
+      btn.setAttribute('aria-label', `What ${label} does`); btn.setAttribute('aria-expanded', 'false');
+      btn.onclick = () => {
+        if (!dr.hidden) { shut(); helpOpen = null; return; }
+        if (helpOpen) helpOpen();
+        dr.hidden = false; btn.textContent = '×'; btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-label', 'Close'); helpOpen = shut;
+      };
+    };
+    wire(q, 'Crop', 'Cuts the picture to a new shape <b>before</b> the effects, so the lines, mask and screen curve fit the new shape and the export comes out that shape. <b>Original</b> keeps the clip as it is. Most TVs were 4:3, so 4:3 looks most like a real set. With a shape chosen, <b>Adjust position</b> lets you drag the picture to choose what is kept.', $('crops'));
+    wire($('zoomQ'), 'Zoom', 'Zooms into the picture before the effects: 1.00 is the whole picture, up to 4 times. <b>0</b> goes back to the whole picture. With a zoom or a crop, <b>Adjust position</b> lets you drag to choose what is kept, and pinch or scroll to zoom there too.', $('cropRow'));
+  })();
   function setZoom(z){ crop.z = +Math.min(4, Math.max(1, z)).toFixed(2); cropChanged(false); }
   hold($('cropZm'), () => setZoom(crop.z - 0.1));
   hold($('cropZp'), () => setZoom(crop.z + 0.1));
@@ -5324,12 +5379,12 @@ TCL.add('open', 'page opened');
   (() => {
     const sec = $('proBtn').closest('section');
     const setPro = on => {
-      sec.classList.toggle('adj-basic', !on); $('proBtn').classList.toggle('on', on); $('proBtn').setAttribute('aria-pressed', String(on));
+      sec.classList.toggle('adj-basic', !on); $('proBtn').classList.toggle('on', on); $('proBtn').setAttribute('aria-pressed', String(on)); $('basicBtn').classList.toggle('on', !on);
       try { localStorage.setItem('tcPro', on ? '1' : '0'); } catch (e) {}
     };
     let on = false; try { on = localStorage.getItem('tcPro') === '1'; } catch (e) {}
     setPro(on);
-    $('proBtn').onclick = () => setPro(!$('proBtn').classList.contains('on'));
+    $('proBtn').onclick = () => setPro(true); $('basicBtn').onclick = () => setPro(false);
   })();
   // ---------- Log section ----------
   function logReport(){
