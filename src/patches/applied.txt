@@ -97,3 +97,6 @@
 097-band-keys.py
 098-window-keys.py
 099-caravaggio-lamp.py
+100-caravaggio-closed-eyes.py
+101-trim-without-playing.py
+102-cast-shadows.py
