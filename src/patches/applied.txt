@@ -95,3 +95,5 @@
 095-caravaggio-face.py
 096-caravaggio-shadow-side.py
 097-band-keys.py
+098-window-keys.py
+099-caravaggio-lamp.py
