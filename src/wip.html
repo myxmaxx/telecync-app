@@ -574,6 +574,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>18 Dec 2026 · Caravaggio: smooth shadows</b>. The shadows the nose and brow throw are now smooth: on a large face they showed a speckle, like dirty skin, inside the shadow. Their edges are a little softer too. With a level lamp the top of the forehead no longer falls into shadow near the hairline.</li>
       <li><b>18 Dec 2026 · Keep the clip</b>. A clip is now copied into the app when you open it, so the phone can’t take away access to it part-way through (the cause of fast export’s “network error” and empty real-time recordings). If a clip can’t be read, the app says so instead of recording an empty file.</li>
       <li><b>18 Dec 2026 · Caravaggio: cast shadows</b>. The nose, brow, cheekbones and lips now throw shadows across the face away from the lamp, soft-edged and widening with distance like a real lamp's. They follow Light from and Light height, and deepen with Chiaroscuro. Shadows stay on the face (not yet the chin onto the neck).</li>
       <li><b>18 Dec 2026 · Trim without playing</b>. <b>Start</b> and <b>End</b> now take the place you drag the position bar to, even if the clip hasn't been played yet (on a phone an unplayed clip often ignored the bar, so End was refused). Playing starts from that place too.</li>
@@ -2572,7 +2573,8 @@ TCL.add('open', 'page opened');
       // edge can show); Hard light sets the terminator, soft (Judith) to hard (David), and the depth of the shadow side
       vec2 hp = vec2((q.x - fcen.x) / (0.62 * fw), (q.y - fcen.y + 0.08 * fw * asp) / asp / (0.8 * fw));
       float hr = length(hp);
-      vec3 hn = normalize(vec3(hp.x, -hp.y, sqrt(max(0.0, 1.0 - min(hr * hr, 1.0))) + 0.05));
+      float hy = hp.y < 0.0 ? hp.y * 0.45 : hp.y;   // a forehead is much flatter than an egg: little curve above the brows
+      vec3 hn = normalize(vec3(hp.x, -hy, sqrt(max(0.0, 1.0 - min(hp.x * hp.x + hy * hy, 1.0))) + 0.05));
       float hl = mix(0.28, 0.18, hrd) + mix(0.72, 0.82, hrd) * smoothstep(mix(-0.45, -0.1, hrd), mix(0.8, 0.45, hrd), dot(hn, ld));
       sh *= mix(1.0, hl / 0.95, 1.0 - smoothstep(1.0, 2.0, hr));
       // the face's own detail (nose, sockets, lips) from the mesh: its light near here against its light further out
@@ -3462,7 +3464,7 @@ TCL.add('open', 'page opened');
   const UN = ['tvbeat','camnz','dline','tstart','tloss','abl','cyl','tilt','mbloom','nbeam','vchroma','vstreak','gen','flag','wob','clog','grain','gsize','stock','rich','prt','prte','reds','rolloff','fcon','fhal','weave','dens','mono','rev','bwfilt','haze','tone','clip','hotspot','expo','drift','keystone','twitter','pal','overscan','rbloom','purity','split','echo','smear','tube','cool','corner','afterglow','edgefocus','dotcrawl','tracking','dropout','shutter','bend','halation','converge','crawl','zoom','panX','panY','dof','focus','pitch','gap','dotGlow','beam','beamBloom','hsoft','curve','scan','lines','mask','aberr','bloom','vignette','noise','jitter','roll','flicker','sat','bright','maskType','tint','interlace','soft','sharpen','frame','sepia','pdmg'];
   function initGL(){
     PRT.ok = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) >= 9;   // the main pass already uses 8
-    prog = mkProg(PRT.ok ? fs.replace('//PRT_D', PRT_DECL).replace('//PRT_A', PRT_APPLY) : fs); PRT.tex = PRT.ok ? prtTex() : null; progAcc = mkProg(fsAcc); progAvg = mkProg(fsAvg); progCopy = mkProg(fsCopy); progMv = mkProg(fsMv); progDag = mkProg(fsDag); dgS = null; dgHave = false; if (dgPl) dgPl.forEach(pl => pl.tex = null); progLow = mkProg(fsLow); vhLow = null; bkLow = null; progDof = mkProg(fsDof); progRay = mkProg(fsRay); rayFB = null; progCar = mkProg(fsCar); carFB = null; try { progFN = mkFaceProg(); } catch (e) { progFN = null; } fnFB = null; fnBuf = null; try { progCast = mkProg(fsCast); UCc = {}; ['faceT','ld','sc','fw'].forEach(n => UCc[n] = gl.getUniformLocation(progCast, n)); } catch (e) { progCast = null; } castFB = null; progChrS = mkProg(fsChrS); progChr = mkProg(fsChr); progPdS = mkProg(fsPdS); progPd = mkProg(fsPd); pdFB = null; chrFB = null; chrRow = null; chrPrev = null; progDofMix = mkProg(fsDofMix); progHi = mkProg(fsHi); bkHi = null; progGlow = mkProg(fsGlow); bkG1 = null; bkG2 = null; bkG3 = null; bkG4 = null; if (DA) { DA.fb = null; DA.hb = null; }
+    prog = mkProg(PRT.ok ? fs.replace('//PRT_D', PRT_DECL).replace('//PRT_A', PRT_APPLY) : fs); PRT.tex = PRT.ok ? prtTex() : null; progAcc = mkProg(fsAcc); progAvg = mkProg(fsAvg); progCopy = mkProg(fsCopy); progMv = mkProg(fsMv); progDag = mkProg(fsDag); dgS = null; dgHave = false; if (dgPl) dgPl.forEach(pl => pl.tex = null); progLow = mkProg(fsLow); vhLow = null; bkLow = null; progDof = mkProg(fsDof); progRay = mkProg(fsRay); rayFB = null; progCar = mkProg(fsCar); carFB = null; try { progFN = mkFaceProg(); } catch (e) { progFN = null; } fnFB = null; fnBuf = null; try { progCastBlur = mkProg(fsCastBlur); UCb = {t: gl.getUniformLocation(progCastBlur, 't'), st: gl.getUniformLocation(progCastBlur, 'st')}; } catch (e) { progCastBlur = null; } try { progCast = mkProg(fsCast); UCc = {}; ['faceT','ld','sc','fw'].forEach(n => UCc[n] = gl.getUniformLocation(progCast, n)); } catch (e) { progCast = null; } castFB = null; progChrS = mkProg(fsChrS); progChr = mkProg(fsChr); progPdS = mkProg(fsPdS); progPd = mkProg(fsPd); pdFB = null; chrFB = null; chrRow = null; chrPrev = null; progDofMix = mkProg(fsDofMix); progHi = mkProg(fsHi); bkHi = null; progGlow = mkProg(fsGlow); bkG1 = null; bkG2 = null; bkG3 = null; bkG4 = null; if (DA) { DA.fb = null; DA.hb = null; }
     blSm = null; blRaw = null; blMv = null; blHave = false; blLeft = 0; blTrail = 0;
     gl.useProgram(prog);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); quadBuf = buf;
@@ -3571,6 +3573,21 @@ TCL.add('open', 'page opened');
       acc += sh; }
     gl_FragColor = vec4(acc / 3.0, 0.0, 0.0, 1.0);
   }`;
+  const fsCastBlur = `
+  precision highp float;
+  varying vec2 uv;
+  uniform sampler2D t;
+  uniform vec2 st;
+  void main(){
+    vec2 q = vec2(uv.x, 1.0 - uv.y);
+    float v = 0.2 * texture2D(t, q).r;
+    v += 0.175 * (texture2D(t, q + st).r + texture2D(t, q - st).r);
+    v += 0.125 * (texture2D(t, q + 2.0 * st).r + texture2D(t, q - 2.0 * st).r);
+    v += 0.075 * (texture2D(t, q + 3.0 * st).r + texture2D(t, q - 3.0 * st).r);
+    v += 0.025 * (texture2D(t, q + 4.0 * st).r + texture2D(t, q - 4.0 * st).r);
+    gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
+  }`;
+  let progCastBlur = null, UCb = null;
   let progCast = null, UCc = null, castFB = null, hFB = null, castW = 0, castH = 0, castBox = null;
   let progFN = null, UFN = null, fnFB = null, fnW = 0, fnH = 0, fnBuf = null, quadBuf = null, carBox = [0.2, 0.8, 0.1, 0.95], carExpo = 1.25, carExpoSrc = null;
   function mkFaceProg(){
@@ -3647,7 +3664,14 @@ TCL.add('open', 'page opened');
       gl.useProgram(progCast); gl.bindFramebuffer(gl.FRAMEBUFFER, castFB.f); gl.viewport(0, 0, CW, CH);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hFB.t); gl.uniform1i(UCc.faceT, 3);
       gl.uniform3f(UCc.ld, ld[0], ld[1], ld[2]); gl.uniform2f(UCc.sc, 1 / fbox[2], asp / fbox[3]); gl.uniform1f(UCc.fw, best[2]);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0); castBox = fbox;
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // soften: the steps' per-texel offsets leave a grain that a large face would show as blotches
+      if (progCastBlur) {
+        gl.useProgram(progCastBlur); gl.uniform1i(UCb.t, 3);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, hFB.f); gl.bindTexture(gl.TEXTURE_2D, castFB.t); gl.uniform2f(UCb.st, 1.5 / CW, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, castFB.f); gl.bindTexture(gl.TEXTURE_2D, hFB.t); gl.uniform2f(UCb.st, 0, 1.5 / CH); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      gl.activeTexture(gl.TEXTURE0); castBox = fbox;
     } else castBox = null;
     return best;
   }

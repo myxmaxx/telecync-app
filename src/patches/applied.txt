@@ -101,3 +101,4 @@
 101-trim-without-playing.py
 102-cast-shadows.py
 103-keep-the-clip.py
+104-smooth-cast-shadows.py
