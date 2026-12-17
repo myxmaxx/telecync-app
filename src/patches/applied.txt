@@ -93,3 +93,4 @@
 093-remove-rayograph-eyes.py
 094-eye-focus.py
 095-caravaggio-face.py
+096-caravaggio-shadow-side.py
