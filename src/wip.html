@@ -574,6 +574,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>18 Dec 2026 · Caravaggio: lips keep their colour</b>. Pink lips (and other reds and pinks) no longer turn a dark purplish brown: Caravaggio now tells colour from shadow, and its warm varnish leaves pinks alone.</li>
       <li><b>18 Dec 2026 · Caravaggio: the face’s own shape</b>. Inside the face, the light now turns with her real cheeks and jaw (from the face model), so the shade follows the face as she talks instead of sliding across the cheek. The rounded head is kept for the hair, ears and neck around it.</li>
       <li><b>18 Dec 2026 · Caravaggio: no line on the cheek</b>. When the face turns, the shade now comes in gradually across the cheek instead of starting at a line from the eye to the jaw.</li>
       <li><b>18 Dec 2026 · Caravaggio: smooth shadows</b>. The shadows the nose and brow throw are now smooth: on a large face they showed a speckle, like dirty skin, inside the shadow. Their edges are a little softer too. With a level lamp the top of the forehead no longer falls into shadow near the hairline.</li>
@@ -2527,6 +2528,9 @@ TCL.add('open', 'page opened');
   uniform vec4 cbox;
   vec2 C(vec2 q){ return clamp(q, ins, 1.0 - ins); }
   float LL(vec2 q){ return dot(texture2D(lowT, vec2(q.x, 1.0 - q.y)).rgb, vec3(0.299, 0.587, 0.114)); }   // the small soft copy (stored flipped)
+  // light and shade without colour: the strongest channel (red lips are not darker in light, only in colour)
+  float LLV(vec2 q){ vec3 c = texture2D(lowT, vec2(q.x, 1.0 - q.y)).rgb; return max(c.r, max(c.g, c.b)); }
+  float LV(vec2 q){ vec3 c = texture2D(src, C(q)).rgb; return max(c.r, max(c.g, c.b)); }
   float L(vec2 q){ return dot(texture2D(src, C(q)).rgb, vec3(0.299, 0.587, 0.114)); }
   float D(vec2 q){ return hasDep > 0.5 ? texture2D(dep, C(q)).r : mix(0.25, 0.95, L(q)); }
   // the depth smoothed (a broad shape: its fine detail is noise, the picture keeps its own features)
@@ -2564,9 +2568,9 @@ TCL.add('open', 'page opened');
     vec2 pd = vec2(q.x - pool.x, (q.y - pool.y) / asp); sh *= mix(0.1, 1.0, exp(-dot(pd, pd) / (2.0 * pool.z * pool.z)));
     // form from the footage: its own shading against a wide mean inside the figure, shadows deepened, lights eased
     // (the wide mean from the small soft copy, steady taps: per-pixel turned taps print a diagonal pattern here)
-    float l0 = L(q), sl = LL(q) * keep, sk = keep;
+    float l0 = LV(q), sl = LLV(q) * keep, sk = keep;
     for (int i = 0; i < 12; i++) { float an = float(i) * 1.0472 + (i < 6 ? 0.0 : 0.5236); vec2 o = vec2(cos(an), sin(an) * asp) * (i < 6 ? 0.04 : 0.08);
-      float k = KP(q + o); sl += LL(q + o) * k; sk += k; }
+      float k = KP(q + o); sl += LLV(q + o) * k; sk += k; }
     float fm = clamp(l0 / max(0.02, sl / max(sk, 1e-3)), 0.2, 1.6);
     sh *= fm < 1.0 ? pow(fm, 2.2) : pow(fm, 0.6);
     // the face from its real shape (the face model's mesh, drawn into faceT: R = light, G = coverage)
@@ -2625,7 +2629,8 @@ TCL.add('open', 'page opened');
     vec3 h = rgb2hsv(clamp(pic, 0.0, 1.0));
     float cool = clamp(1.0 - abs(mod(h.x * 360.0 - 190.0 + 180.0, 360.0) - 180.0) / 110.0, 0.0, 1.0); // greens, blues and violets
     h.y = min(1.0, h.y * (1.0 - 0.45 * cool) * 1.08);
-    vec3 alb = hsv2rgb(h) * vec3(1.06, 1.0, 0.9);
+    float pinkish = smoothstep(0.15, 0.3, h.y) * clamp(1.0 - abs(mod(h.x * 360.0 - 345.0 + 180.0, 360.0) - 180.0) / 50.0, 0.0, 1.0);   // pinks and magentas
+    vec3 alb = hsv2rgb(h) * vec3(1.06, 1.0, mix(0.9, 1.0, pinkish));
     alb *= 1.0 - 0.65 * smoothstep(0.0, 0.06, pic.b - pic.r);
     float lit = clamp(sh, 0.0, 1.0);
     vec3 tint = vec3(1.0);
