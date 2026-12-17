@@ -574,6 +574,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>18 Dec 2026 · Keep the clip</b>. A clip is now copied into the app when you open it, so the phone can’t take away access to it part-way through (the cause of fast export’s “network error” and empty real-time recordings). If a clip can’t be read, the app says so instead of recording an empty file.</li>
       <li><b>18 Dec 2026 · Caravaggio: cast shadows</b>. The nose, brow, cheekbones and lips now throw shadows across the face away from the lamp, soft-edged and widening with distance like a real lamp's. They follow Light from and Light height, and deepen with Chiaroscuro. Shadows stay on the face (not yet the chin onto the neck).</li>
       <li><b>18 Dec 2026 · Trim without playing</b>. <b>Start</b> and <b>End</b> now take the place you drag the position bar to, even if the clip hasn't been played yet (on a phone an unplayed clip often ignored the bar, so End was refused). Playing starts from that place too.</li>
       <li><b>18 Dec 2026 · Caravaggio: no echo on the eyes</b>. On a blink the outline of the open eye no longer stays printed on the lid: the face model's eye and mouth openings are now filled, so the light runs smoothly across them. The small bright spot between the brows is gone too.</li>
@@ -4988,18 +4989,22 @@ TCL.add('open', 'page opened');
   requestAnimationFrame(frame);
 
   // ---------- Loading ----------
-  let fileName = 'video', objURL = null, srcFile = null;
+  let fileName = 'video', objURL = null, srcFile = null, loadTok = 0;
+  const CANT_READ = 'Could not read the clip any more: the phone has taken away the app’s access to it. Open it again, then export.';
   function loadFile(f){
     if (!f || recording) return;
     if (f.type.startsWith('image')) { loadImage(f); return; }
     if (!f.type.startsWith('video')) { status('That file is not a video or photo.'); return; }
     imgSrc = null; $('exportLbl').textContent = 'Export';
     recov = 0; resumeAt = null; lastGood = 0;
-    if (objURL) URL.revokeObjectURL(objURL);
-    objURL = URL.createObjectURL(f); srcFile = f;
     fileName = f.name.replace(/\.[^.]+$/, '') || 'video';
-    video.src = objURL; video.load();
     status('Loading…');
+    // a copy in the page's own memory: Android can take away access to a picked file part-way through a session
+    const tok = ++loadTok, cap = (navigator.deviceMemory || 4) * 64 * 1048576;
+    const go = g => { if (tok !== loadTok) return; if (objURL) URL.revokeObjectURL(objURL); objURL = URL.createObjectURL(g); srcFile = g; video.src = objURL; video.load(); };
+    if (f.size > cap) { go(f); return; }
+    f.arrayBuffer().then(b => go(new File([b], f.name, {type: f.type, lastModified: f.lastModified})),
+      e => { if (tok !== loadTok) return; status('Could not read that clip: the phone didn’t let the app open it. Try opening it again.'); });
   }
   function loadImage(f, keepCrop){
     const url = URL.createObjectURL(f);
@@ -5886,7 +5891,11 @@ TCL.add('open', 'page opened');
     if (hasVideo && !recording) TCL.add('export', 'start · ' + (+$('outSize').value ? $('outSize').value + 'p' : 'original size') + ' · ' + ($('fpsSel').value || 30) + ' fps' + ((P.tdof || 0) > 0 ? ' · depth of field ' + (+P.tdof).toFixed(2) : ''));
     if (!hasVideo && imgSrc) { if (batch && batch.length > 1) saveBatch(); else saveStill(); return; }
     if (!hasVideo || recording) return;
+    let readable = !video.error;
+    if (srcFile) { try { await srcFile.slice(0, 64).arrayBuffer(); } catch (e) { readable = false; } }
+    if (!readable) { status(CANT_READ); return; }
     if (await wcExport()) return;
+    if (/network error|NotReadable|NotFound/i.test(wcWhy || '')) { TCL.add('export', 'fast export gave up: ' + wcWhy); status(CANT_READ); return; }
     TCL.add('export', 'fast export gave up: ' + (wcWhy || 'no reason recorded') + ' · switching to real-time recording');
     if (!canvas.captureStream || !window.MediaRecorder) { status('This browser cannot record from a canvas. Try Chrome, Edge, Firefox or Safari 15+.'); return; }
     const [mime, ext] = pickMime();

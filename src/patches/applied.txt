@@ -100,3 +100,4 @@
 100-caravaggio-closed-eyes.py
 101-trim-without-playing.py
 102-cast-shadows.py
+103-keep-the-clip.py
