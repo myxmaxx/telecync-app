@@ -103,3 +103,4 @@
 103-keep-the-clip.py
 104-smooth-cast-shadows.py
 105-soft-cheek-edge.py
+106-face-shape-from-mesh.py
