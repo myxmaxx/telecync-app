@@ -109,3 +109,4 @@
 110-no-crop-note.py
 111-square-lights.py
 112-no-mesh-light.py
+113-real-lamp.py
