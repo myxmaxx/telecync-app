@@ -114,3 +114,6 @@
 115-no-lines-on-skin.py
 116-no-hot-ear.py
 117-lamp-at-the-brow.py
+118-no-depth-in-the-light.py
+119-chin-and-warm-shadows.py
+120-no-depth-trails.py
