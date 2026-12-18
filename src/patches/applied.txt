@@ -105,3 +105,7 @@
 105-soft-cheek-edge.py
 106-face-shape-from-mesh.py
 107-pink-lips.py
+108-eyes-keep-colour.py
+110-no-crop-note.py
+111-square-lights.py
+112-no-mesh-light.py
