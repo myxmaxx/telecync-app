@@ -574,6 +574,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>19 Dec 2026 · Caravaggio: no hot ear</b>. The ear on the lamp's side no longer burns out white; it stays at the face's brightness. Nothing else changes.</li>
       <li><b>19 Dec 2026 · Caravaggio: no lines on the skin</b>. Fine diagonal lines on the cheeks, chin and forehead are gone; the light is the same.</li>
       <li><b>19 Dec 2026 · Caravaggio: only what it uses</b>. Translucency and Wake belong to Rayograph and Photodynamism; Caravaggio now sets them to 0 instead of leaving them at 50. Follow face starts off, so the lamp stays where you put it. The face is no longer traced for Caravaggio, so it runs lighter.</li>
       <li><b>19 Dec 2026 · Caravaggio: a real lamp</b>. The light now comes from a small lamp up and to the side of her face. It falls on her whole shape (head, hair, neck and shoulders as one, from the depth model), fades with distance down the body, and her own shape throws its shadows. Spread is now how far away the lamp is. The face model's mesh no longer touches the picture. The dark is a little warmer.</li>
@@ -2594,7 +2595,8 @@ TCL.add('open', 'page opened');
     for (int i = 0; i < 12; i++) { float an = float(i) * 1.0472 + (i < 6 ? 0.0 : 0.5236); vec2 o = vec2(cos(an), sin(an) * asp) * (i < 6 ? 0.04 : 0.08);
       float k = KP(q + o); sl += LLV(q + o) * k; sk += k; }
     float fm = clamp(l0 / max(0.02, sl / max(sk, 1e-3)), 0.2, 1.6);
-    sh *= fm < 1.0 ? pow(fm, 2.2) : pow(fm, 0.6);
+    // (the lift is held to 1.1: a pale ear against dark hair burnt out on the lamp's side)
+    sh *= fm < 1.0 ? pow(fm, 2.2) : min(pow(fm, 0.6), 1.1);
     // the broad light from the depth (as Rayograph reads it): one smooth shape over head, hair, neck and shoulders
     float DEPW = hasDep > 0.5 ? 1.0 : 0.0;
     if (DEPW > 0.0) {
