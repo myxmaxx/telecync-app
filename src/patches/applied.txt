@@ -110,3 +110,5 @@
 111-square-lights.py
 112-no-mesh-light.py
 113-real-lamp.py
+114-caravaggio-only-what-it-uses.py
+115-no-lines-on-skin.py

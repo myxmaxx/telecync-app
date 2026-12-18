@@ -574,6 +574,8 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>19 Dec 2026 · Caravaggio: no lines on the skin</b>. Fine diagonal lines on the cheeks, chin and forehead are gone; the light is the same.</li>
+      <li><b>19 Dec 2026 · Caravaggio: only what it uses</b>. Translucency and Wake belong to Rayograph and Photodynamism; Caravaggio now sets them to 0 instead of leaving them at 50. Follow face starts off, so the lamp stays where you put it. The face is no longer traced for Caravaggio, so it runs lighter.</li>
       <li><b>19 Dec 2026 · Caravaggio: a real lamp</b>. The light now comes from a small lamp up and to the side of her face. It falls on her whole shape (head, hair, neck and shoulders as one, from the depth model), fades with distance down the body, and her own shape throws its shadows. Spread is now how far away the lamp is. The face model's mesh no longer touches the picture. The dark is a little warmer.</li>
       <li><b>18 Dec 2026 · Caravaggio: no plastic face</b>. The face is no longer lit from the face model's mesh, which made it look like a plastic model. The light now turns across a rounded head and her own shading does the rest; the shadows of the nose, brow and lips, and the colour of the eyes and lips, stay.</li>
       <li><b>18 Dec 2026 · Square lights</b>. The light above a chosen key is now a small square, the same height as before.</li>
@@ -1089,7 +1091,7 @@ TCL.add('open', 'page opened');
     // the voice holds it, now and then it slips back a few seconds, and a cut brings it all back
     'Memory':      {mem:.75,memv:.7,memdj:.5,lexp:.35},
     'Rayograph':   {ray:1,rayt:.5,grain:.06,gsize:.3},
-    'Caravaggio':  {car:1,carh:.3,carl:.15,carv:.45,cars:.6,carf:1,grain:.05,gsize:.3},
+    'Caravaggio':  {car:1,carh:.3,carl:.15,carv:.45,cars:.6,carf:0,rayt:0,pdyw:0,grain:.05,gsize:.3},
     'Chronophotography': {chr:1,chrd:0,chrs:0,grain:.2,gsize:.35},
     'Photodynamism': {pdy:1,pdyw:.5,grain:.05,gsize:.3},
     'Telesync':    {haze:.55,tone:.45,clip:.3,hotspot:.55,expo:.2,judder:.5,comp:.15,soft:.3,smear:.4,noise:.04,sat:.85,sepia:.2,vignette:.2,bloom:.25,sRoom:.35},
@@ -2597,8 +2599,12 @@ TCL.add('open', 'page opened');
     float DEPW = hasDep > 0.5 ? 1.0 : 0.0;
     if (DEPW > 0.0) {
       vec2 e2 = vec2(0.016, 0.016 * asp);
-      float gx = DS(q + vec2(e2.x, 0.0)) - DS(q - vec2(e2.x, 0.0)), gy = DS(q + vec2(0.0, e2.y)) - DS(q - vec2(0.0, e2.y));
-      vec3 dn = normalize(vec3(-gx, gy, 0.0) * (0.8 / (2.0 * e2.x)) + vec3(0.0, 0.0, 1.0));
+      // the slope over a wide, steady neighbourhood (per-pixel turned taps printed fine diagonal lines on the skin)
+      vec2 ex = vec2(0.03, 0.0), ey = vec2(0.0, 0.03 * asp); float gx = 0.0, gy = 0.0;
+      for (int i = 0; i < 8; i++) { float an = float(i) * 0.785398 + 0.2; vec2 o = vec2(cos(an), sin(an) * asp) * 0.02;
+        gx += D(q + o + ex) - D(q + o - ex); gy += D(q + o + ey) - D(q + o - ey); }
+      gx /= 8.0; gy /= 8.0;
+      vec3 dn = normalize(vec3(-gx, gy, 0.0) * (0.8 / (2.0 * ex.x)) + vec3(0.0, 0.0, 1.0));
       float dl = mix(0.28, 0.18, hrd) + mix(0.72, 0.82, hrd) * smoothstep(mix(-0.45, -0.1, hrd), mix(0.8, 0.45, hrd), dot(dn, Ldir));
       sh *= mix(1.0, dl / 0.95, DEPW * keep);
     }
@@ -3636,6 +3642,12 @@ TCL.add('open', 'page opened');
     if (!FA || !FA.faces.length || !progFN) return null;
     const hv = P.carv == null ? 0.45 : P.carv;   // Light height: level (0) to high above (1)
     const ldx = (2 * lfromEff - 1) * 0.9 * (1 - 0.45 * hv), ldy = 0.1 + 0.8 * hv, ln = Math.hypot(ldx, ldy, 0.35), ld = [ldx / ln, ldy / ln, 0.35 / ln]; carLD = ld;
+    // the mesh no longer touches the picture: only where the largest face is (centre, width)
+    { let bw = 0, best = null;
+      FA.faces.forEach(f => { if (!f[0] || f.length < 468) return; let x0 = 9, x1 = -9, cx = 0, cy = 0;
+        f.forEach(p => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; cx += p[0]; cy += p[1]; });
+        if (x1 - x0 > bw) { bw = x1 - x0; best = [cx / f.length, cy / f.length, x1 - x0]; } });
+      castBox = null; return best; }
     const e0 = -0.05 + 0.15 * hrd, e1 = 0.35 - 0.15 * hrd, sm = x => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
     const data = [], shfAll = []; let best = null, bw = 0, fbox = null;
     FA.faces.forEach(f => {
@@ -4736,7 +4748,7 @@ TCL.add('open', 'page opened');
         bokLow(srcNow, accW, accH);   // the small soft copy, for the footage's own form
         gl.useProgram(progCar); gl.bindFramebuffer(gl.FRAMEBUFFER, carFB.f); gl.viewport(0, 0, accW, accH);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bkLow.t); gl.uniform1i(UCa.lowT, 1);
-        if (fcInfo) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, fnFB.t); }
+        if (fcInfo && fnFB) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, fnFB.t); }
         if (fcInfo && castFB) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, castFB.t); }
         { const cb = castBox || [0, 0, 1, 1]; gl.uniform4f(UCa.cbox, cb[0], cb[1], cb[2], cb[3]); }
         gl.uniform1i(UCa.castT, 4);
