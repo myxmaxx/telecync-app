@@ -574,6 +574,9 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>19 Dec 2026 · Caravaggio: no halo on the mic</b>. Blue-grey things (the mic's fur, a teal jumper) are no longer darkened, so the mic stays grey fluff instead of a dark disc with a pale ring.</li>
+      <li><b>19 Dec 2026 · Caravaggio: ears</b>. The ear on the shadow side keeps its rim and shape instead of sinking into the dark as a flat smudge.</li>
+      <li><b>19 Dec 2026 · Caravaggio: matching eyes</b>. Both eyes keep their own colour again, so they match each other and the original instead of one turning olive in the lamp.</li>
       <li><b>19 Dec 2026 · No ghosting</b>. A moving hand no longer leaves a see-through ghost of itself behind in Caravaggio (most visible against a light wall). The depth is still smoothed where nothing moves, so it stays calm; Depth of field and Rayograph benefit too.</li>
       <li><b>19 Dec 2026 · Caravaggio: no second jaw</b>. With the lamp high, a faint second jawline showed under her chin and the lower face went grey-green. The shade now carries on down onto the neck, and her shadows stay warm brown.</li>
       <li><b>19 Dec 2026 · Caravaggio: her own face</b>. The depth model no longer shapes the light on her: it only finds the room behind her. The lamp, a soft rounded head and her own shading make the light, so the face reads as hers under a lamp, without the sculpted, mannequin look, the hard line down the nose or the cut on the far cheek.</li>
@@ -2533,6 +2536,7 @@ TCL.add('open', 'page opened');
   uniform sampler2D src, dep;
   uniform float foc, asp, hasDep, amt, thr, hrd, lfrom, hasFace, fw, expo;
   uniform vec2 ins, fcen;
+  uniform vec4 eyes;
   uniform vec4 bb;
   uniform vec3 ld, pool;
   uniform sampler2D faceT, lowT, castT;
@@ -2609,7 +2613,9 @@ TCL.add('open', 'page opened');
       // footage's own shading does the rest; the mesh still gives the coverage for the cast shadows below
       vec4 f0 = texture2D(faceT, clamp(q, vec2(0.0), vec2(1.0)));
       // (below its middle the shade reaches straight down onto the neck: no edge, no second jaw under the chin)
-      sh *= mix(1.0, hl / 0.95, (1.0 - smoothstep(1.0, 2.0, length(vec2(hp.x, min(hp.y, 0.0))))) * (1.0 - DEPW));
+      // the ears stand out from the head and catch the light: the head's turn into shade eases where they are
+      float earZ = smoothstep(0.75, 1.0, abs(hp.x)) * (1.0 - smoothstep(0.25, 0.6, abs(hp.y - 0.1)));
+      sh *= mix(1.0, hl / 0.95, (1.0 - smoothstep(1.0, 2.0, length(vec2(hp.x, min(hp.y, 0.0))))) * (1.0 - DEPW) * (1.0 - 0.75 * earZ));
       // shadows the nose, brow, cheekbones and lips throw
       { vec2 cq = (q - cbox.xy) / cbox.zw; if (cq.x > 0.0 && cq.y > 0.0 && cq.x < 1.0 && cq.y < 1.0) { vec2 ct = vec2(2.0 / 320.0, 2.0 / 320.0 * cbox.z / cbox.w * asp);
         float cs = 0.4 * texture2D(castT, cq).r + 0.15 * (texture2D(castT, cq + vec2(ct.x, 0.0)).r + texture2D(castT, cq - vec2(ct.x, 0.0)).r + texture2D(castT, cq + vec2(0.0, ct.y)).r + texture2D(castT, cq - vec2(0.0, ct.y)).r);
@@ -2642,8 +2648,6 @@ TCL.add('open', 'page opened');
     h.y = min(1.0, h.y * (1.0 - 0.45 * cool) * 1.08);
     float pinkish = smoothstep(0.15, 0.3, h.y) * clamp(1.0 - abs(mod(h.x * 360.0 - 345.0 + 180.0, 360.0) - 180.0) / 50.0, 0.0, 1.0);   // pinks and magentas
     vec3 alb = hsv2rgb(h) * vec3(1.06, 1.0, mix(0.9, 1.0, pinkish));
-    // the eyes keep their own colour (pale eyes otherwise turn khaki)
-    alb *= 1.0 - 0.65 * smoothstep(0.0, 0.06, pic.b - pic.r);
     float lit = clamp(sh, 0.0, 1.0);
     vec3 tint = vec3(1.0);
     // lost and found: on the shadow side, towards the outline, the figure sinks to the room's black; dark parts near
@@ -2653,6 +2657,14 @@ TCL.add('open', 'page opened');
     float melt = 0.8 * (1.0 - smoothstep(0.12, 0.45, lit)) * clamp(ed / 0.35, 0.0, 1.0);
     float km = mix(kf2, kf1, lit);
     vec3 col = alb * sh * km * (1.0 - melt) * expo * tint;
+    // both eyes their own colour: round each iris the footage's colour, at the brightness Caravaggio gave it
+    if (hasFace > 0.5 && eyes.x > -1.0) {
+      float er = 0.07 * fw;
+      vec2 d1 = vec2(q.x - eyes.x, (q.y - eyes.y) / asp), d2 = vec2(q.x - eyes.z, (q.y - eyes.w) / asp);
+      float em = 1.0 - smoothstep(0.6 * er, er, min(length(d1), length(d2)));
+      if (em > 0.0) { float lc = dot(col, vec3(0.299, 0.587, 0.114)), lp = dot(pic, vec3(0.299, 0.587, 0.114));
+        col = mix(col, pic * (lc / max(lp, 0.02)), em); }
+    }
     // shadows on her stay warm (Caravaggio's half-tones are brown, not grey-green)
     col *= mix(vec3(1.0), vec3(1.12, 0.98, 0.84), (1.0 - smoothstep(0.15, 0.75, lit)) * keep);
     // the dark is not flat: a faint glow gathers beside the figure on the light's side
@@ -3511,7 +3523,7 @@ TCL.add('open', 'page opened');
     ULo = {src: gl.getUniformLocation(progLow, 'src'), lres: gl.getUniformLocation(progLow, 'lres')};
     UDf = {}; ['src','dep','low','hi','glw','glw2','amtU','foc','asp','ins','bok','sw'].forEach(n => UDf[n] = gl.getUniformLocation(progDof, n));
     URy = {}; ['src','dep','foc','asp','hasDep','amt','ins','thr','tra'].forEach(n => URy[n] = gl.getUniformLocation(progRay, n));
-    UCa = {}; ['src','dep','foc','asp','hasDep','amt','ins','thr','hrd','lfrom','hasFace','fw','expo','fcen','bb','faceT','lowT','ld','pool','castT','cstr','cbox'].forEach(n => UCa[n] = gl.getUniformLocation(progCar, n));
+    UCa = {}; ['src','dep','foc','asp','hasDep','amt','ins','thr','hrd','lfrom','hasFace','fw','expo','fcen','eyes','bb','faceT','lowT','ld','pool','castT','cstr','cbox'].forEach(n => UCa[n] = gl.getUniformLocation(progCar, n));
     UPs = {}; ['src','dep','st','hasDep','reset','ka','kg','ins'].forEach(n => UPs[n] = gl.getUniformLocation(progPdS, n));
     UPd = {}; ['src','st','amt','fr','ins','px'].forEach(n => UPd[n] = gl.getUniformLocation(progPd, n));
     UCs = {}; ['src','dep','rmd','st','hasDep','expo','reset','dk','est','ins'].forEach(n => UCs[n] = gl.getUniformLocation(progChrS, n));
@@ -3636,7 +3648,8 @@ TCL.add('open', 'page opened');
     { let bw = 0, best = null;
       FA.faces.forEach(f => { if (!f[0] || f.length < 468) return; let x0 = 9, x1 = -9, cx = 0, cy = 0;
         f.forEach(p => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; cx += p[0]; cy += p[1]; });
-        if (x1 - x0 > bw) { bw = x1 - x0; best = [cx / f.length, cy / f.length, x1 - x0]; } });
+        if (x1 - x0 > bw) { bw = x1 - x0; best = [cx / f.length, cy / f.length, x1 - x0];
+          if (f.length >= 478 && f[468] && f[473]) best.push(f[468][0], f[468][1], f[473][0], f[473][1]); } });
       castBox = null; return best; }
     const e0 = -0.05 + 0.15 * hrd, e1 = 0.35 - 0.15 * hrd, sm = x => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
     const data = [], shfAll = []; let best = null, bw = 0, fbox = null;
@@ -4748,6 +4761,7 @@ TCL.add('open', 'page opened');
           gl.uniform1f(UCa.cstr, fcInfo && castBox ? Math.min(0.9, cs) : 0); }
         gl.uniform1i(UCa.faceT, 3); gl.uniform1f(UCa.hasFace, fcInfo ? 1 : 0);
         gl.uniform2f(UCa.fcen, fcInfo ? fcInfo[0] : 0.5, fcInfo ? fcInfo[1] : 0.3); gl.uniform1f(UCa.fw, fcInfo ? fcInfo[2] : 0.3);
+        gl.uniform4f(UCa.eyes, fcInfo && fcInfo.length >= 7 ? fcInfo[3] : -9, fcInfo && fcInfo.length >= 7 ? fcInfo[4] : -9, fcInfo && fcInfo.length >= 7 ? fcInfo[5] : -9, fcInfo && fcInfo.length >= 7 ? fcInfo[6] : -9);
         gl.uniform4f(UCa.bb, carBox[0], carBox[1], carBox[2], carBox[3]); gl.uniform3f(UCa.ld, carLD[0], carLD[1], carLD[2]);
         { const sp = P.cars == null ? 0.6 : P.cars, a0 = accW / Math.max(1, accH), bh = (carBox[3] - carBox[2]) / a0;   // Spread
           const cx = fcInfo ? fcInfo[0] + 0.3 * fcInfo[2] * Math.sign(carLD[0]) : (lfe < 0.5 ? carBox[0] + 0.25 * (carBox[1] - carBox[0]) : carBox[1] - 0.25 * (carBox[1] - carBox[0]));
