@@ -122,3 +122,5 @@
 123-no-mic-halo.py
 124-room.py
 125-broad-lamp.py
+126-archive-like-a-tape.py
+127-archive-cuts-and-colour-lag.py
