@@ -126,3 +126,6 @@
 127-archive-cuts-and-colour-lag.py
 128-safer-saving.py
 129-autochrome.py
+130-autochrome-pale-lights.py
+131-chronophotography-one-shutter.py
+132-flood.py
