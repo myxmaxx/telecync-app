@@ -60,12 +60,19 @@ self.addEventListener('fetch', e => {
   // The page's own update check asks for a fresh copy: let it go straight to the network.
   if (req.cache === 'no-store') return;
 
-  // The page: network first (revalidated, not the browser's 10-minute copy) so updates arrive; cached copy offline.
+  // The page: network first (revalidated, not the browser's 10-minute copy) so updates arrive. Offline, or if the
+  // connection hasn't answered in 3 seconds, the saved copy opens; a late answer still refreshes it for next time.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(new Request(req, {cache: 'no-cache'})).then(r => {
-      if (r.ok) { const copy = r.clone(); caches.open(APP).then(c => c.put('index.html', copy)); }
+    const saved = () => caches.match('index.html', {ignoreSearch: true});
+    const net = fetch(new Request(req, {cache: 'no-cache'})).then(async r => {
+      if (r.ok) { const copy = r.clone(), c = await caches.open(APP); c.put('index.html', copy); }
       return r;
-    }).catch(() => caches.match('index.html', {ignoreSearch: true})));
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(Promise.race([
+      net.catch(async () => (await saved()) || Response.error()),
+      new Promise(r => setTimeout(r, 3000)).then(async () => (await saved()) || net),
+    ]));
     return;
   }
 
