@@ -574,6 +574,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>23 Dec 2026 · Flood: fast cuts and plain walls</b>. The flood now rises at the pace of the clip’s own cuts, plain walls hang in curtains instead of going white, and people who are upside down or lying keep their metal. In Flood and Chronophotography the grain no longer fades after a few seconds, which left faint straight lines across plain areas.</li>
       <li><b>23 Dec 2026 · Flood</b>. A new Film preset: the room’s light hangs in blue curtains, an orange flood climbs from the bottom of every shot and surges with the music, and clothes turn to liquid metal. Faces, hair and skin stay as filmed, only dim. <b>Flood</b> sets how high it climbs (60 stops under the shoulders, 100 swallows the picture), <b>Metal</b> how much of the clothing turns, <b>Sound</b> how hard the music pushes.</li>
       <li><b>23 Dec 2026 · Chronophotography: one shutter</b>. Chronophotography and Photodynamism are now one preset. <b>Shutter</b> goes from separate flashes to a shutter that never closes, with the poses joined by smears in between; <b>Trail</b> sets how long they stay. The print is silver on black instead of sepia. Someone standing still no longer burns out, dark clips no longer sink into the black, and earlier poses fade instead of vanishing all at once. Saved looks that used Photodynamism open with the shutter fully open.</li>
       <li><b>22 Dec 2026 · Autochrome: pale skies</b>. As on the real plates, colour now fades where the picture is bright, so skies, walls and water go pale while clothes and other darker things keep their full, strong colour.</li>
@@ -2728,13 +2729,13 @@ TCL.add('open', 'page opened');
   uniform float hasDep, expo, reset, est, kp, ka, dth, fr;
   uniform vec2 ins;
   ` + chrFig + `
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float hash(vec2 p){ vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
   void main(){
     vec2 q = vec2(uv.x, 1.0 - uv.y);
     vec4 s = texture2D(st, q);
     float L = LU(q), k = KEY(q, L), t = TN(L), f = (0.26 + 0.74 * t) * k, p = (0.16 + 0.84 * t) * k;
     if (reset > 0.5) { gl_FragColor = vec4(est * f, p, 0.8 * p, f); return; }
-    float d = dth * (hash(gl_FragCoord.xy + vec2(fr * 5.17, fr * 2.39)) - 0.6) / 255.0;
+    float d = dth * (hash(gl_FragCoord.xy + vec2(mod(fr * 37.0, 211.0), mod(fr * 53.0, 197.0))) - 0.6) / 255.0;
     float r = max(s.r * kp + d, 0.0), a = s.a;
     if (expo > 0.5) { float e = est * f, mv = smoothstep(0.06, 0.30, abs(f - s.a)); r = max(r, e) + 0.45 * mv * min(r, e) * (1.0 - max(r, e)); a = f; }
     gl_FragColor = vec4(r, mix(s.g, p, ka) + d, max(s.b * kp + d, 0.8 * p), a);
@@ -2756,7 +2757,7 @@ TCL.add('open', 'page opened');
     vec4 s = texture2D(st, clamp(q, vec2(0.0), vec2(1.0)));
     float f = FIG(q), a = two(0.88 * f, s.r, 0.3 * smoothstep(0.06, 0.30, abs(f - s.a))) * (1.0 - smoothstep(0.45, 0.95, shu)), b = OPEN(s) * smoothstep(0.0, 0.6, shu);
     return two(a, b, 0.35); }
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float hash(vec2 p){ vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
   void main(){
     vec2 q = vec2(uv.x, 1.0 - uv.y);
     vec3 pic = texture2D(src, C(q)).rgb;
@@ -2778,7 +2779,7 @@ TCL.add('open', 'page opened');
     if (lin > 0.0) v = mix(v, clamp(texture2D(lns, C(q)).r + 0.07 * FIG(q), 0.0, 1.0), lin);
     // the plate: a soft vignette and a little grain (its texture comes from the film grain)
     v *= clamp(1.15 - 0.55 * (pow((q.x - 0.5) / 0.62, 2.0) + pow((q.y - 0.5) / 0.75, 2.0)), 0.0, 1.0);
-    v = clamp(v + (hash(gl_FragCoord.xy + vec2(fr * 7.13, fr * 3.71)) - 0.5) * 0.06 * (0.4 + v), 0.0, 1.0);
+    v = clamp(v + (hash(gl_FragCoord.xy + vec2(mod(fr * 37.0, 211.0), mod(fr * 53.0, 197.0))) - 0.5) * 0.06 * (0.4 + v), 0.0, 1.0);
     v = pow(clamp(1.12 * v * (1.0 - 0.1 * v * v * v * v), 0.0, 1.0), 1.3);
     vec3 col = vec3(0.97 * v + 0.035, 0.96 * v + 0.03, 0.94 * v + 0.03);   // silver gelatin
     gl_FragColor = vec4(mix(pic, clamp(col, 0.0, 1.0), amt), 1.0);
@@ -2791,7 +2792,7 @@ TCL.add('open', 'page opened');
   uniform vec2 u1, ins;
   uniform float asp;
   float ss(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float hash(vec2 p){ vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
   vec2 C(vec2 q){ return clamp(q, ins, 1.0 - ins); }
   vec4 soft(sampler2D s, vec2 q, float r){ vec2 o = u1 * r; return (2.0 * texture2D(s, C(q)) + texture2D(s, C(q + o)) + texture2D(s, C(q - o)) + texture2D(s, C(q + vec2(o.x, -o.y))) + texture2D(s, C(q + vec2(-o.x, o.y)))) / 6.0; }
   float person(sampler2D s, vec2 q, float have){ return have < 0.5 ? 0.0 : ss(0.32, 0.68, soft(s, q, 2.5).r); }
@@ -2813,14 +2814,17 @@ TCL.add('open', 'page opened');
     for (int i = -12; i <= 12; i++) { float y = float(i) * 0.014, Y = q.y + y; if (Y < 0.0) Y = -Y; if (Y > 1.0) Y = 2.0 - Y; vec4 s = texture2D(a, vec2(q.x, Y)); float g = exp(-y * y / 0.0098), h = exp(-y * y / 0.0044);
       r2 += g * s.r * 1.1 * (1.0 - s.g); c2 += g * (1.0 - s.g); t2 += g; p += h * s.g; wp += h; }
     gl_FragColor = vec4(0.65 * (r1 / t1) / (c1 / t1 + 0.12) + 0.35 * (r2 / t2) / (c2 / t2 + 0.12), p / wp, w / ww, 1.0); }`;
-  // their contrast drawn out across the picture
+  // their contrast drawn out across the picture; a plain wall gets soft folds of its own
   const fsFlH = flHead + `
+  float FOLD(vec2 q){ float x = q.x * asp / 0.5625 + 0.03 * sin(q.y * 4.0); return 0.20 * sin(x * 7.3 + 1.1 + 1.4 * sin(x * 2.9)) + 0.13 * sin(x * 17.0 + 2.0 * sin(x * 4.3 + q.y)) + 0.05 * sin(x * 41.0 + 0.7); }
   uniform sampler2D a;
   void main(){ vec2 q = vec2(uv.x, 1.0 - uv.y); float m = 0.0, c = 0.0, tc = 0.0, p = 0.0, w = 0.0, tp = 0.0;
-    for (int i = 0; i < 24; i++) m += texture2D(a, vec2((float(i) + 0.5) / 24.0, q.y)).r; m /= 24.0;
+    // the row's middle tone and how much it varies, the people left out
+    float mw = 1e-3, dv = 0.0; for (int i = 0; i < 24; i++) { vec4 s = texture2D(a, vec2((float(i) + 0.5) / 24.0, q.y)); float g = 0.03 + (1.0 - s.g) * (1.0 - s.g); m += g * s.r; mw += g; } m /= mw;
+    for (int i = 0; i < 24; i++) { vec4 s = texture2D(a, vec2((float(i) + 0.5) / 24.0, q.y)); dv += (0.03 + (1.0 - s.g) * (1.0 - s.g)) * abs(s.r - m); } dv /= mw;
     for (int i = -3; i <= 3; i++) { float x = float(i), g = exp(-x * x / 4.5); c += g * texture2D(a, q + vec2(x * 4.0 * u1.x, 0.0)).r; tc += g; }
     for (int i = -6; i <= 6; i++) { float x = float(i), g = exp(-x * x / 12.0); vec4 s = texture2D(a, q + vec2(x * 11.0 * u1.x, 0.0)); p += g * s.g; w += g * s.b; tp += g; }
-    c /= tc; gl_FragColor = vec4(clamp(0.40 + (c - m) * 2.3 + (m - 0.45) * 0.35, 0.0, 1.1) / 1.1, p / tp, w / tp, 1.0); }`;
+    c /= tc; gl_FragColor = vec4(clamp(0.40 + (c - m) * 2.3 + (m - 0.45) * 0.35 + (1.0 - ss(0.03, 0.11, dv)) * FOLD(q), 0.0, 1.1) / 1.1, p / tp, w / tp, 1.0); }`;
   // one line: how the flood's surface answers the light above it (r) and the bodies in it (g)
   const fsFlL = flHead + `
   uniform sampler2D a;
@@ -2891,14 +2895,14 @@ TCL.add('open', 'page opened');
     vec4 l = texture2D(ln, vec2(q.x, 0.5)); float X = q.x * min(asp, 1.8) / 0.5625;
     float lev = top - 0.13 * (l.r - 0.4) * rise + 0.09 * l.g * rise * (1.0 - sub) + (0.012 * sin(5.1 * X + 2.3 * t) + 0.008 * sin(9.6 * X - 3.1 * t + 1.0) + 0.005 * sin(17.0 * X + 4.7 * t)) * (0.6 + 2.2 * beat) + 0.018 * nz(vec2(X * 2.8, t * 0.12 + 7.0));
     float dp = q.y - lev, h = ss(-0.085, 0.13, dp); h = clamp(h + 0.55 * rise * ss(0.45, 0.9, cs.b) * (1.0 - P) * ss(-0.42, -0.05, dp), 0.0, 1.0);
-    float bare = m.b * P * (1.0 - face), over = (1.0 - 0.97 * wm) * (1.0 - 0.55 * P * (1.0 - ss(0.0, 0.22, dp)) * (1.0 - sub)) * (1.0 - face * (1.0 - 0.8 * sub)) * (1.0 - 0.88 * bare * (1.0 - 0.7 * sub));
+    float own = hasDep > 0.5 ? ss(0.2, 0.7, dot(soft(dep, q, 5.0).ba, vec2(1.0))) : 0.0, bare = m.b * P * (1.0 - face), over = (1.0 - 0.97 * wm) * (1.0 - 0.55 * P * (1.0 - ss(0.0, 0.22, dp)) * (1.0 - sub)) * (1.0 - max(own, face) * (1.0 - 0.8 * sub));
     // its light from below: caught by the metal, faint on the dark above the surface, warm on bare skin
     float up = exp(-max(-dp, 0.0) / 0.16) * rise * (1.0 + 0.5 * beat), k = clamp(wm * (0.25 + 0.75 * ss(-0.25, 0.6, -gy)) * up * 1.25, 0.0, 1.0) * ss(0.10, 0.55, v);
     o = mix(o, vec3(1.0, 0.588, 0.118) * clamp(0.35 + 0.9 * v, 0.0, 1.1), k); o += vec3(0.30, 0.12, 0.01) * up * (1.0 - wm) * (1.0 - face) * 0.35 * exp(-max(-dp, 0.0) / 0.10);
     float hk = ss(0.0, 0.16, h) * clamp(over, 0.0, 1.0); o = mix(o, heat(h), hk);
-    o = mix(o, vec3(0.843, 0.463, 0.157) * (0.35 + 0.9 * v), clamp(bare, 0.0, 1.0) * ss(-0.12, 0.10, dp) * 0.42 * rise * (1.0 - hk));
+    o = mix(o, vec3(0.843, 0.463, 0.157) * (0.35 + 0.9 * v), clamp(bare, 0.0, 1.0) * ss(-0.12, 0.10, dp) * (1.0 - 0.7 * ss(0.05, 0.25, dp)) * 0.32 * rise * (1.0 - hk));
     // printed on soft cloth: fine grain, stronger in the darks
-    vec2 g = gl_FragCoord.xy + vec2(fr * 7.13, fr * 3.71); float gr = hash(g) + hash(g + 17.3) + hash(g * 1.13 + 5.1) + hash(g + 41.7) - 2.0; o += gr * 1.73 * (0.036 - 0.012 * clamp(dot(o, vec3(0.467)), 0.0, 1.0));
+    vec2 g = gl_FragCoord.xy + vec2(mod(fr * 37.0, 211.0), mod(fr * 53.0, 197.0)); float gr = hash(g) + hash(g + 17.3) + hash(g * 1.13 + 5.1) + hash(g + 41.7) - 2.0; o += gr * 1.73 * (0.036 - 0.012 * clamp(dot(o, vec3(0.467)), 0.0, 1.0));
     gl_FragColor = vec4(mix(pic, clamp(o, 0.0, 1.0), amt), 1.0); }`;
   // Autochrome. First the slow plate: a little of the frame before stays (read at q, where the pixel sits)
   const fsAuT = `
@@ -3804,13 +3808,22 @@ TCL.add('open', 'page opened');
         CLO.tx.drawImage(CLO.c, 0, 0, 16, 12); const d = CLO.tx.getImageData(0, 0, 16, 12).data; let e = 0; if (CLO.th) for (let i = 0; i < 768; i += 4) e += Math.abs((d[i] - CLO.th[i]) * 0.299 + (d[i + 1] - CLO.th[i + 1]) * 0.587 + (d[i + 2] - CLO.th[i + 2]) * 0.114); if (!CLO.th || e / 192 / 255 > 0.13) fresh = true; CLO.th = d;
       } catch (e) {}
       let w = 0, h = 0, M = null, G = null;
-      CLO.a.segment(CLO.c, r => { const m = r.confidenceMasks || []; if (m.length > 4) { w = m[0].width; h = m[0].height; M = m.slice(0, 6).map(k => Float32Array.from(k.getAsFloat32Array())); } });
-      if (!M) return;
-      if (CLO.b) CLO.b.segment(CLO.c, r => { const m = r.confidenceMasks || [], k = m[m.length - 1]; if (k && k.width === w && k.height === h) G = Float32Array.from(k.getAsFloat32Array()); });
+      // one run on the picture turned by q quarters; the masks come back the right way up
+      const turned = (seg, q, pick) => { let c = CLO.c; if (q) { if (!CLO.r) { CLO.r = document.createElement('canvas'); CLO.rx = CLO.r.getContext('2d', {willReadFrequently: true}); } c = CLO.r; c.width = q & 1 ? H : W; c.height = q & 1 ? W : H; CLO.rx.setTransform(1, 0, 0, 1, c.width / 2, c.height / 2); CLO.rx.rotate(q * Math.PI / 2); CLO.rx.drawImage(CLO.c, -W / 2, -H / 2); }
+        let out = null; seg.segment(c, r => { const m = pick(r.confidenceMasks || []); if (!m) return; const mw = m[0].width, mh = m[0].height; if (q ? mw !== c.width || mh !== c.height : false) return; w = q & 1 ? mh : mw; h = q & 1 ? mw : mh;
+          out = m.map(k => { const f = k.getAsFloat32Array(); if (!q) return Float32Array.from(f); const o = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[y * w + x] = f[q === 1 ? x * mw + (mw - 1 - y) : q === 2 ? (mh - 1 - y) * mw + (mw - 1 - x) : (mh - 1 - x) * mw + y]; return o; }); }); return out; };
+      const six = m => m.length > 4 ? m.slice(0, 6) : null, sure = M => { let c = 0, n = 0; for (let i = 0; i < w * h; i += 5) { n++; if (Math.max(M[0][i], M[1][i], M[2][i], M[3][i], M[4][i]) > 0.9) c++; } return c / n; };
+      if (fresh || CLO.q == null) CLO.q = 0;
+      M = turned(CLO.a, CLO.q, six); if (!M) return;
+      // unsure? somebody may be upside down or lying. The model is surest the right way up (tried on 20 frames with a known
+      // answer), so the picture is tried turned, once a shot, and again while it stays very unsure
+      { const f = sure(M); if (f < 0.8 && (fresh || f < 0.6 && Math.abs(t - CLO.qt) > 0.5)) { CLO.qt = t; let best = f + 0.05; const was = CLO.q;
+        [2, 1, 3, 0].forEach(q => { if (q === was) return; const N = turned(CLO.a, q, six); if (!N) return; const v = sure(N); if (v > best + 0.03) { best = v; M = N; CLO.q = q; } }); } }
+      if (CLO.b) { const g = turned(CLO.b, CLO.q, m => m.length ? [m[m.length - 1]] : null); G = g && g[0].length === M[0].length ? g[0] : null; }
       const n = w * h, same = CLO.st && CLO.w === w && CLO.h === h && !fresh && t >= CLO.rt && t - CLO.rt < 0.6, k = same ? 1 - Math.exp(-Math.max(0.008, t - CLO.rt) / 0.06) : 1, st = same ? CLO.st : new Float32Array(n * 4);
       // the shoulders: where the clothes first come near their full width
       let mxw = 0; const row = new Float32Array(h); for (let y = 0; y < h; y++) { let c = 0; for (let x = 0; x < w; x++) if (M[4][y * w + x] > 0.5) c++; row[y] = c / w; mxw = Math.max(mxw, row[y]); }
-      let sy = -1; if (mxw > 0.08) for (let y = 0; y < h; y++) if (row[y] >= 0.7 * mxw) { sy = y / h; break; }
+      let sy = -1; if (!CLO.q && mxw > 0.08) for (let y = 0; y < h; y++) if (row[y] >= 0.7 * mxw) { sy = y / h; break; }
       // in a glare the model can take a whole jacket for hair for a moment: when clothes shrink and hair grows by as much,
       // keep the clothes of a moment ago (a second and a half at most)
       let ca = 0, ha = 0; for (let i = 0; i < n; i++) { if (M[4][i] > 0.5) ca++; if (M[1][i] > 0.5) ha++; } ca /= n; ha /= n;
@@ -3886,10 +3899,13 @@ TCL.add('open', 'page opened');
       FL.fb = {a: F(aw, ah), v: F(cw, 72), h: F(cw, 72), l: F(cw, 2), c: F(aw, ah), m: F(mw, mh), z: F(aw, ah), t: F(tw, th), s0: F(aw, ah), s1: F(aw, ah), out: F(W, H)}; FL.w = W; FL.h = H; FL.t = -1;
     }
     const t = hasVideo ? (vf ? vf.t : video.currentTime) : 0, still = !vf && (!hasVideo || video.paused), fresh = FL.t < 0 || accFresh || t < FL.t - 0.05 || t > FL.t + 1 || cutAge === 0, dt = fresh ? 0 : Math.min(0.25, Math.max(0, t - FL.t));
-    if (fresh) { FL.t0 = still ? -99 : t; FL.top = null; if (cutAge === 0 && !vf && CLO.rt < t - 0.02) CLO.old = CLO.n; }
+    if (fresh) {
+      // the flood keeps the clip's own pace: it rises within the length of the shots before
+      if (vf && !FL.vfOn) FL.pace = null; const len = t - FL.t0; if (cutAge === 0 && !still && len > 0.25 && len < 20) FL.pace = FL.pace == null ? len : FL.pace + (len - FL.pace) * 0.5;
+      FL.t0 = still ? -99 : t; FL.top = null; if (cutAge === 0 && !vf && CLO.rt < t - 0.02) CLO.old = CLO.n; }
     const hd = !!(CLO.have && CLO.tex && CLO.old !== CLO.n), big = hd ? FL.body : null;   // after a cut, wait for the new shot's people
-    FL.t = t; FL.fr++;
-    const beat = Math.min(1, flBeat(t, dt)) * 2 * (P.fls || 0), F = P.flh == null ? 0.6 : P.flh, rise = 0.10 + 0.90 * (1 - Math.pow(1 - Math.min(1, Math.max(0, t - FL.t0 + 0.04) / 2.6), 1.9));
+    FL.t = t; FL.fr++; FL.vfOn = !!vf; const T = Math.min(2.6, Math.max(0.7, 0.8 * (FL.pace == null ? 2.2 : FL.pace)));
+    const beat = Math.min(1, flBeat(t, dt)) * 2 * (P.fls || 0), F = P.flh == null ? 0.6 : P.flh, rise = 0.10 + 0.90 * (1 - Math.pow(1 - Math.min(1, Math.max(0, t - FL.t0 + 0.04) / T), 1.9));
     const sh = big ? Math.min(0.80, Math.max(0.3, big.s + 0.035)) : 0.64; FL.top = FL.top == null ? sh : FL.top + (sh - FL.top) * (1 - Math.exp(-dt / 0.4));
     const goal = F <= 0.6 ? 1.12 + (FL.top - 1.12) * F / 0.6 : FL.top + (-0.16 - FL.top) * (F - 0.6) / 0.4, on = F > 0 ? 1 : 0, top = 1.12 + (goal - 1.12) * rise - 0.055 * beat * rise * on + (on ? 0 : 0.2), sub = Math.max(0, Math.min(1, (F - 0.6) / 0.35));
     const cx = big ? big.x : 0.5, cy = big ? big.y : 0.5, kc = fresh || !FL.ce ? 1 : 1 - Math.exp(-dt / 0.18); FL.ce = FL.ce ? [FL.ce[0] + (cx - FL.ce[0]) * kc, FL.ce[1] + (cy - FL.ce[1]) * kc] : [cx, cy];
