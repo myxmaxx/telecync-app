@@ -574,6 +574,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>22 Dec 2026 · Safer saving</b>. Saving several photos at once with Rayograph, Depth of field or Room now gives each photo its own depth. The look is locked while a file is being made, and a double tap on Export makes one file. Effects that need a download try again when the connection returns, and come back properly after the phone resets its graphics. A photo or paused clip no longer keeps the depth, face and people models running, which saves battery.</li>
       <li><b>20 Dec 2026 · VHS Archive: cuts and colour</b>. Two new touches, on in Archive: <b>Cut settle</b> (the tape loses tracking for a moment at each cut, then settles) and <b>Colour lag</b> (colour trails faintly behind movement).</li>
       <li><b>20 Dec 2026 · VHS Archive: clean VHS, older</b>. Archive is now clean VHS with time on it: one copy older, faint lines, gentle light smear (new: Light smear), rare dropouts and a worn start. No cinema look, no heavy wear.</li>
       <li><b>19 Dec 2026 · Caravaggio: a broader lamp</b>. The lamp no longer homes in on her brow: it sits lower and broader, so the light falls over her whole face (mouth and chin too) instead of a bright patch on the forehead. The face model now only keeps the eyes their colour.</li>
@@ -733,7 +734,7 @@ section.collapsed .chev::after{display:block}
   </details>
   <details id="logBox">
     <summary>Log</summary>
-    <p>What the app did and any errors, kept on this device only. <b>Send log</b> opens a new issue on GitHub with it filled in, plus the app version, browser, screen and settings (not the clip’s name); nothing is sent until you press Submit there.</p>
+    <p>What the app did and any errors, kept on this device only. <b>Send log</b> opens a new issue on GitHub with it filled in, plus the app version, browser, screen and settings (not the clip’s name); nothing is sent until you press Submit there. Issues on GitHub are public: anyone can read them.</p>
     <div class="btnRow"><button class="resetBtn" id="logSend">Send log</button><button class="resetBtn" id="logCopy">Copy</button><button class="resetBtn" id="logClear">Clear</button></div>
     <p id="logNote"></p>
     <pre id="logText"></pre>
@@ -747,7 +748,7 @@ section.collapsed .chev::after{display:block}
       <li>The app itself, from GitHub Pages (myxmaxx.github.io).</li>
       <li>Its fonts, from Google Fonts (fonts.googleapis.com and fonts.gstatic.com).</li>
       <li>The export library, Mediabunny, from jsDelivr (cdn.jsdelivr.net).</li>
-      <li>Only when you turn on Depth of field: ONNX Runtime Web from jsDelivr, and the Depth Anything V2 Small model (about 30 to 50 MB) from Hugging Face (huggingface.co).</li>
+      <li>Only when you turn on Depth of field, Rayograph or Caravaggio’s Room: ONNX Runtime Web from jsDelivr, and the Depth Anything V2 Small model (about 30 to 50 MB) from Hugging Face (huggingface.co).</li>
       <li>Only when you use Chronophotography or Photodynamism: MediaPipe Tasks Vision from jsDelivr, and its pose model (about 6 MB) from Google (storage.googleapis.com). This version of MediaPipe sends nothing back.</li>
       <li>Only when you turn on Depth of field or use Caravaggio: the same MediaPipe, and its face model (about 4 MB) from Google (storage.googleapis.com), to focus on the eyes and to shade the face.</li>
     </ul>
@@ -1362,6 +1363,7 @@ TCL.add('open', 'page opened');
   }
   function commitSoon(){ if (undoing) return; clearTimeout(histT); histT = setTimeout(commit, 450); }
   function undo(){
+    if (recording || exporting) return;
     commit();
     if (hist.length < 2) return;
     hist.pop();
@@ -3757,7 +3759,8 @@ TCL.add('open', 'page opened');
   }
   let carLD = [0, 0.5, 0.8], carExpoS = null;
   function carMeasure(thr){
-    if (DA && DA.prev) {
+    if (!((P.carr || 0) > 0)) carBox = [0.2, 0.8, 0.1, 0.95];
+    else if (DA && DA.prev) {
       const d = DA.prev, w = DA.pw, h = DA.ph; let x0 = w, x1 = 0, y0 = h, y1 = 0;
       for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[y * w + x] > thr) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 > x0 && y1 > y0) carBox = [x0 / w, (x1 + 1) / w, y0 / h, (y1 + 1) / h];
@@ -4195,7 +4198,7 @@ TCL.add('open', 'page opened');
       FA.faces = ((r && r.faceLandmarks) || []).map(f => f.map(p => [p.x, p.y, p.z]));
       FA.dirty = true;
       // no face: look again a few times (a still is not redrawn on its own, and a first look can miss)
-      if (FA.faces.length) FA.miss = 0; else if ((FA.miss = (FA.miss || 0) + 1) <= 3) setTimeout(() => { FA.lt = 0; FA.dirty = true; }, 300);
+      if (FA.faces.length) FA.miss = 0; else if ((FA.miss = (FA.miss || 0) + 1) <= 3) setTimeout(() => { FA.lt = 0; FA.want = true; FA.dirty = true; }, 300);
     } catch (e) { TCL.add('face', 'frame failed: ' + (e && e.message || e)); }
     finally { FA.busy = false; }
   }
@@ -4254,6 +4257,7 @@ TCL.add('open', 'page opened');
   async function daRun(img){
     if (!DA.sess || DA.busy) return;
     DA.busy = true;
+    const still = !wcBusy && (!hasVideo || video.paused);   // a still picture stands alone: nothing from the one before
     try {
       const iw = img.displayWidth || img.videoWidth || img.naturalWidth || img.width, ih = img.displayHeight || img.videoHeight || img.naturalHeight || img.height;
       if (!iw || !ih) return;
@@ -4293,7 +4297,7 @@ TCL.add('open', 'page opened');
       const lo = smp[Math.floor(smp.length * 0.02)], hi = smp[Math.floor(smp.length * 0.98)], sc = 1 / Math.max(1e-6, hi - lo);
       const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = Math.min(1, Math.max(0, (v[i] - lo) * sc));
       // smooth over frames, restarting on a cut
-      if (DA.prev && DA.pw === ow && DA.ph === oh) {
+      if (!still && DA.prev && DA.pw === ow && DA.ph === oh) {
         let df = 0; for (let i = 0; i < n; i += 7) df += Math.abs(d[i] - DA.prev[i]); df /= n / 7;
         const kw = (DA.k || 1) > 1 ? 0.7 : 0.4;
         // (only where it barely changed: where something moved the new depth is taken at once, so a moving hand
@@ -4306,7 +4310,7 @@ TCL.add('open', 'page opened');
       const ss = []; for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 3000))) ss.push(d[i]);
       ss.sort((a, b) => a - b);
       const f = ss[Math.floor(ss.length * 0.85)];
-      DA.focus = DA.have ? DA.focus * 0.7 + f * 0.3 : f;
+      DA.focus = DA.have && !still ? DA.focus * 0.7 + f * 0.3 : f;
       DA.ss = ss;
       const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = d[i] * 255;
       if (!DA.tex) DA.tex = mkTex();
@@ -4476,6 +4480,7 @@ TCL.add('open', 'page opened');
   canvas.addEventListener('webglcontextrestored', () => {
     TCL.add('gpu', 'graphics context restored');
     try {
+      DA.tex = null; DA.have = false; DA.prev = null; PO.tex = null; PO.ltex = null; PO.have = false; PO.lt = 0;
       initGL(); sizeAcc(canvas.width, canvas.height); initThumbs(); setThumb(thumbKey);
       osdKey = ''; lastSrcTime = -1; lastChroma = -1; imgDirty = true;
       glLost = false;
@@ -4504,6 +4509,12 @@ TCL.add('open', 'page opened');
     try { perfCheck(performance.now()); } catch (e) {}
     try { draw(); } catch (e) {}
   }
+  // a model that failed to download can be asked for again (a new setting, or the connection coming back)
+  let mdlT = -1e9;
+  function modelsAgain(){
+    [DA, PO, FA].forEach(m => { if (m && m.failed) { m.failed = false; m.loading = null; m.dirty = true; mdlT = performance.now(); } });
+  }
+  window.addEventListener('online', modelsAgain);
   function draw(){
     const now = vf ? vf.now : performance.now();
     let source, changed;
@@ -4546,10 +4557,13 @@ TCL.add('open', 'page opened');
     const passKey = chroma + '|' + smear + '|' + palv + '|' + compv + '|' + vcolv + '|' + platev + '|' + dexpv + '|' + paperv + '|' + ptexv + '|' + pedgev + '|' + devfv + '|' + phonev + '|' + pblurv + '|' + pbrkv + '|' + (P.pexp || 0) + '|' + (P.pcut || 0) + '|' + (P.pbloom || 0) + '|' + (P.pmosh || 0) + '|' + (P.vres || 0) + '|' + (P.vbrt || 0) + '|' + (P.vsmr || 0) + '|' + (P.vlag || 0) + '|' + (P.vwht || 0) + '|' + (P.vdep || 0) + '|' + (P.tdof || 0) + '|' + (P.tfoc || 0) + '|' + (P.tpull || 0) + '|' + (P.tbok || 0) + '|' + (P.tswl || 0) + '|' + (P.ray || 0) + '|' + (P.rayt || 0) + '|' + (P.car || 0) + '|' + (P.carh || 0) + '|' + (P.carl || 0) + '|' + (P.carv || 0) + '|' + (P.cars || 0) + '|' + (P.carf == null ? 1 : P.carf) + '|' + (P.carr || 0) + '|' + (P.chr || 0) + '|' + (P.chrd || 0) + '|' + (P.chrs || 0) + '|' + (P.chrl || 0) + '|' + (P.pdy || 0) + '|' + (P.pdyw || 0);
     // holding to see the original is part of the key, so pass 1 (Depth of field included) is redone on press and release
     const pk = passKey + '|' + (showOrig ? 1 : 0) + '|' + ((P.mem || 0) > 0 ? 1 : 0);
-    if (pk !== lastChroma) { lastChroma = pk; changed = true; accFresh = true; }
+    if (pk !== lastChroma) { lastChroma = pk; changed = true; accFresh = true; if (!vf && performance.now() - mdlT > 5000) modelsAgain(); }
+    // a new picture (or setting) is wanted from each model once; a redraw that only shows a model's result is not one
+    const calm = !wcBusy && (!hasVideo || video.paused);
+    if (changed || !calm) { DA.want = FA.want = PO.want = true; }
     if (DA && DA.dirty) { DA.dirty = false; if (((P.tdof || 0) > 0 || (P.ray || 0) > 0 || (P.car || 0) > 0) && (!hasVideo || video.paused) && !vf) changed = true; }
     if (FA && FA.dirty) { FA.dirty = false; if (((P.tdof || 0) > 0 || (P.car || 0) > 0) && (!hasVideo || video.paused) && !vf) changed = true; }
-    if (PO.dirty) { PO.dirty = false; if (((P.chr || 0) > 0 || (P.pdy || 0) > 0) && (!hasVideo || video.paused) && !vf) changed = true; }
+    if (PO.dirty) { PO.dirty = false; if (((P.chr || 0) > 0 || (P.pdy || 0) > 0) && (!hasVideo || video.paused) && !vf) { changed = true; if (PO.fresh) accFresh = true; } PO.fresh = false; }
     // afterglow keeps decaying on a real tube even when the picture stops (pause, end of a seek),
     // so keep running pass 1 for a moment after the last new frame until the trail has faded out
     const glow = showOrig ? 0 : (P.afterglow || 0);
@@ -4677,10 +4691,10 @@ TCL.add('open', 'page opened');
       const dofOn = !showOrig && (P.tdof || 0) > 0 && !!DA;
       const depOn = !showOrig && ((P.tdof || 0) > 0 || (P.ray || 0) > 0 || ((P.car || 0) > 0 && (P.carr || 0) > 0)) && !!DA;   // Rayograph and Caravaggio need the depth too
       if (depOn && !DA.loading) daLoad();
-      if (depOn && DA.sess && !vf && up && !DA.busy) daRun(up);
+      if (depOn && DA.sess && !vf && up && !DA.busy && DA.want) { DA.want = false; daRun(up); }
       // eye focus: the face model, started the first time; live about ten times a second (exports run it every frame)
       if (dofOn && FA && !FA.loading) faLoad();
-      if (dofOn && FA && FA.lm && !vf && up && !FA.busy && performance.now() - FA.lt > 90) { FA.lt = performance.now(); faRun(up); }
+      if (dofOn && FA && FA.lm && !vf && up && !FA.busy && FA.want && (calm || performance.now() - FA.lt > 90)) { FA.want = false; FA.lt = performance.now(); faRun(up); }
       if (dofOn && DA.have) {
         if (!DA.fb || DA.fbW !== accW || DA.fbH !== accH) { DA.fb = mkFB(accW, accH); DA.fbW = accW; DA.fbH = accH; }
         const bokOn = (P.tbok || 0) > 0;
@@ -4763,13 +4777,13 @@ TCL.add('open', 'page opened');
         if (!carFB || carW !== accW || carH !== accH) { carFB = mkFB(accW, accH); carW = accW; carH = accH; }
         const hd = !!(DA && DA.have && DA.tex) && (P.carr || 0) > 0;   // Room at 0: no depth at all
         if (hd && DA.ss && DA.ss !== carSS) { carSS = DA.ss; const o = Math.min(0.8, Math.max(0.2, rayOtsu(DA.ss)));
-          carThr = (carThr == null || accFresh || vf) ? o : carThr * 0.75 + o * 0.25; }
+          carThr = (carThr == null || accFresh || vf || calm) ? o : carThr * 0.75 + o * 0.25; }
         const foc = hd ? Math.max(0.5, DA.focus) : 0.86, thr = hd && carThr != null ? Math.min(carThr, foc - 0.12) : 0.48;
         // the face: the face model, started the first time; live about ten times a second (exports run it every frame)
         if (FA && !FA.loading) faLoad();
-        if (FA && FA.lm && !vf && up && !FA.busy && performance.now() - FA.lt > 90) { FA.lt = performance.now(); faRun(up); }
+        if (FA && FA.lm && !vf && up && !FA.busy && FA.want && (calm || performance.now() - FA.lt > 90)) { FA.want = false; FA.lt = performance.now(); faRun(up); }
         if (hd && DA.prev && DA.prev !== carPrev) { carPrev = DA.prev; const fc = carFacing(DA.prev, DA.pw, DA.ph, thr);
-          carFace = (accFresh || vf) ? fc : carFace * 0.85 + fc * 0.15; }
+          carFace = (accFresh || vf || calm) ? fc : carFace * 0.85 + fc * 0.15; }
         const cl0 = P.carl == null ? 0.15 : P.carl, yw = faYaw(), mir0 = yw != null ? (t => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (yw - 0.08) / 0.12))) : hd ? (t => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (carFace - 0.15) / 0.2))) : 0, lfe = (P.carf == null ? 1 : P.carf) < 0.5 ? cl0 : cl0 * (1 - mir0) + (1 - cl0) * mir0;   // Follow face off: the lamp stays put
         carMeasure(thr);
         // the face model only keeps the eyes their colour; the lamp and the light are placed without it (lower and broader)
@@ -4804,7 +4818,7 @@ TCL.add('open', 'page opened');
           const tt = (bu * (1 - lfe) + (1 - bu) * lfe) * 0.8 + bv * 0.6;
           shF = (1 - 0.75 * ss(0.25, 1.05, tt)) * (1 - 0.55 * ss(0.6, 1.05, bv)) * 1.1; }
         const ex = Math.min(2.2, Math.max(0.9, carExpo / Math.max(0.3, shF)));
-        carExpoS = (carExpoS == null || accFresh) ? ex : carExpoS * 0.9 + ex * 0.1;   // eased, so it never jumps between frames
+        carExpoS = (carExpoS == null || accFresh || calm) ? ex : carExpoS * 0.9 + ex * 0.1;   // eased, so it never jumps between frames
         gl.uniform1f(UCa.expo, carExpoS);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, hd ? DA.tex : srcNow);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcNow);
@@ -4828,7 +4842,7 @@ TCL.add('open', 'page opened');
         gl.uniform1i(URy.src, 0); gl.uniform1i(URy.dep, 2); gl.uniform1f(URy.hasDep, hd ? 1 : 0);
         // the split, eased over frames (snapped on a fresh start, a cut or in an export, where each frame has its own depth)
         if (hd && DA.ss && DA.ss !== raySS) { raySS = DA.ss; const o = Math.min(0.8, Math.max(0.2, rayOtsu(DA.ss)));
-          rayThr = (rayThr == null || accFresh || vf) ? o : rayThr * 0.75 + o * 0.25; }
+          rayThr = (rayThr == null || accFresh || vf || calm) ? o : rayThr * 0.75 + o * 0.25; }
         const foc = hd ? Math.max(0.5, DA.focus) : 0.86, thr = hd && rayThr != null ? Math.min(rayThr, foc - 0.12) : 0.48;
         gl.uniform1f(URy.foc, foc); gl.uniform1f(URy.thr, thr);
         const rt = P.rayt == null ? 0.5 : P.rayt; gl.uniform1f(URy.tra, rt <= 0.5 ? rt * 2 : 1 + (rt - 0.5) * 4); gl.uniform1f(URy.asp, accW / Math.max(1, accH));
@@ -4843,7 +4857,7 @@ TCL.add('open', 'page opened');
         // the people: the pose model, started the first time; live, about ten times a second (an export runs it on
         // every frame before drawing)
         if (!PO.loading) poLoad();
-        if (PO.lm && !vf && up && !PO.busy && performance.now() - PO.lt > 90) { PO.lt = performance.now(); poRun(up); }
+        if (PO.lm && !vf && up && !PO.busy && PO.want && (calm || performance.now() - PO.lt > 90)) { PO.want = false; PO.fresh = calm; PO.lt = performance.now(); poRun(up); }
         const hd = !!(PO.have && PO.tex);
         // an exposure every 0.24 s of the clip's own time; a fresh plate every 1.44 s, at a cut, on a seek or a restart
         const t = hasVideo ? (vf ? vf.t : video.currentTime) : 0, pb = Math.floor(t / 1.44), eb = Math.floor(t / 0.24);
@@ -4892,7 +4906,7 @@ TCL.add('open', 'page opened');
         // Photodynamism: the open shutter and the wake ping-pong; the print replaces the frame
         if (!pdFB || pdW !== accW || pdH !== accH) { pdFB = mkFB(accW, accH); pdS = [mkFB(accW, accH), mkFB(accW, accH)]; pdW = accW; pdH = accH; pdT = -1; }
         if (!PO.loading) poLoad();
-        if (PO.lm && !vf && up && !PO.busy && performance.now() - PO.lt > 90) { PO.lt = performance.now(); poRun(up); }
+        if (PO.lm && !vf && up && !PO.busy && PO.want && (calm || performance.now() - PO.lt > 90)) { PO.want = false; PO.fresh = calm; PO.lt = performance.now(); poRun(up); }
         const hd = !!(PO.have && PO.tex);
         const t = hasVideo ? (vf ? vf.t : video.currentTime) : 0;
         const reset = pdT < 0 || accFresh || t < pdT - 0.05 || cutAge === 0;
@@ -5116,9 +5130,10 @@ TCL.add('open', 'page opened');
       e => { if (tok !== loadTok) return; status('Could not read that clip: the phone didn’t let the app open it. Try opening it again.'); });
   }
   function loadImage(f, keepCrop){
-    const url = URL.createObjectURL(f);
+    const url = URL.createObjectURL(f), tok = ++loadTok;
     const im = new Image();
     im.onload = () => {
+      if (tok !== loadTok) return;
       imgSrc = im; accFresh = true; primeAvg = true; if (!keepCrop) { crop.z = 1; crop.cx = crop.cy = 0.5; }
       if (hasVideo) { video.pause(); hasVideo = false; video.removeAttribute('src'); video.load(); }
       fileName = f.name.replace(/\.[^.]+$/, '') || 'photo';
@@ -5227,7 +5242,7 @@ TCL.add('open', 'page opened');
   $('rNext').addEventListener('click', () => showResult(rIdx + 1));
   function handleFiles(list){
     const fsl = [...(list || [])], imgs = fsl.filter(f => f.type.startsWith('image'));
-    if (recording || !fsl.length) return;
+    if (recording || exporting || !fsl.length) return;
     releaseResult(); resultBlob = null;
     bIdx = 0;
     if (imgs.length > 1) { batch = imgs; loadImage(imgs[0]); }
@@ -5274,7 +5289,7 @@ TCL.add('open', 'page opened');
   stage.addEventListener('wheel', e => { if (!cropAdj) return; e.preventDefault(); setZoom(crop.z * Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
   stage.addEventListener('pointerdown', e => {
     if (cropAdj) return;
-    if (e.target.closest('button') || recording) return;
+    if (e.target.closest('button') || recording || exporting) return;
     if (splitOn) { dragging = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} splitFrom(e); return; }
     showOrig = true; stage.classList.add('orig');
   });
@@ -5499,7 +5514,7 @@ TCL.add('open', 'page opened');
     $('tClr').hidden = !trimmed;
     if (!recording) $('exportLbl').textContent = trimmed ? `Export ${fmt1(end - trimA)}` : 'Export';
   }
-  $('tIn').onclick = () => { trimA = nowT(); if (trimB !== null && trimB <= trimA + 0.2) trimB = null; showTrim(); };
+  $('tIn').onclick = () => { if (nowT() > (video.duration || 0) - 0.2) { status('Start needs to come before the end of the clip.'); return; } trimA = nowT(); if (trimB !== null && trimB <= trimA + 0.2) trimB = null; showTrim(); };
   $('tOut').onclick = () => { const t = nowT(); if (t <= trimA + 0.2) { status('End needs to come after Start.'); return; } trimB = t; showTrim(); };
   $('tClr').onclick = () => { trimA = 0; trimB = null; showTrim(); };
   function fmt(s){ if(!isFinite(s)) return '--:--'; const m = Math.floor(s/60), r = Math.floor(s%60); return `${m}:${String(r).padStart(2,'0')}`; }
@@ -5760,6 +5775,17 @@ TCL.add('open', 'page opened');
     return new Blob([...parts, ...central, e.buffer], {type: 'application/zip'});
   }
   const loadImg = f => new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => res(im); im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; });
+  // photos: wait for the models the look needs, and let each look at this very photo before it is drawn
+  async function modelsFor(im){
+    const until = async f => { for (let i = 0; i < 6000 && f(); i++) await new Promise(r => setTimeout(r, 5)); };
+    const dep = (P.tdof || 0) > 0 || (P.ray || 0) > 0 || ((P.car || 0) > 0 && (P.carr || 0) > 0);
+    const cr = cropRect(); let up = im;
+    if (cr) { up = document.createElement('canvas'); up.width = canvas.width; up.height = canvas.height;
+      up.getContext('2d').drawImage(im, cr.x, cr.y, cr.w, cr.h, 0, 0, up.width, up.height); }
+    if ((P.tdof || 0) > 0 || (P.car || 0) > 0) { await faLoad(); await until(() => FA.busy); faRun(up); FA.lt = performance.now(); }
+    if ((P.chr || 0) > 0 || (P.pdy || 0) > 0) { await poLoad(); await until(() => PO.busy); poRun(up); PO.lt = performance.now(); }
+    if (dep) { await daLoad(); await until(() => DA.busy); DA.prev = null; DA.have = false; DA.snap = true; await daRun(up); }
+  }
   async function saveBatch(){
     const list = batch.slice(), files = [], used = {}, shots = [];
     let first = null;
@@ -5770,7 +5796,7 @@ TCL.add('open', 'page opened');
         status(`Rendering ${i + 1} of ${list.length}…`);
         $('bar').firstElementChild.style.width = (i / list.length * 100) + '%';
         let im; try { im = await loadImg(list[i]); } catch (e) { continue; }
-        imgSrc = im; setCanvasSize(); accFresh = true; imgDirty = true; primeAvg = true;
+        imgSrc = im; setCanvasSize(); await modelsFor(im); accFresh = true; imgDirty = true; primeAvg = true;
         draw();
         const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
         if (!blob) continue;
@@ -5996,9 +6022,14 @@ TCL.add('open', 'page opened');
       return false;
     }
   }
+  let expStarting = false;   // from the tap until the export has really begun
   $('export').onclick = async () => {
+    if (expStarting || recording || exporting) return;
+    expStarting = true; try { await startExport(); } finally { expStarting = false; }
+  };
+  async function startExport(){
     if (hasVideo && !recording) TCL.add('export', 'start · ' + (+$('outSize').value ? $('outSize').value + 'p' : 'original size') + ' · ' + ($('fpsSel').value || 30) + ' fps' + ((P.tdof || 0) > 0 ? ' · depth of field ' + (+P.tdof).toFixed(2) : ''));
-    if (!hasVideo && imgSrc) { if (batch && batch.length > 1) saveBatch(); else saveStill(); return; }
+    if (!hasVideo && imgSrc) { if (batch && batch.length > 1) await saveBatch(); else saveStill(); return; }
     if (!hasVideo || recording) return;
     let readable = !video.error;
     if (srcFile) { try { await srcFile.slice(0, 64).arrayBuffer(); } catch (e) { readable = false; } }
@@ -6046,10 +6077,12 @@ TCL.add('open', 'page opened');
     status('Recording… keep this tab open and visible.');
     recorder.start(1000); recT0 = performance.now();
     video.play().catch(err => { status('Playback was blocked: ' + err.message); recorder.stop(); });
-  };
+  }
   video.addEventListener('ended', () => { if (recording && recorder && recorder.state !== 'inactive') recorder.stop(); });
   $('cancel').onclick = () => { if (wcConv) { wcCancelled = true; wcConv.cancel(); return; } if (recording) { cancelled = true; video.pause(); recorder.stop(); } };
   function setBusy(b){
+    // the look can't change half-way through a file
+    document.querySelectorAll('.panel section').forEach(x => { if (!x.contains($('export'))) { x.inert = b; x.style.opacity = b ? '.45' : ''; } });
     ['export','play','seek','tIn','tOut','tClr','cropZm','cropZp','cropZ0','cropCtr','cropAdj'].forEach(id => $(id).disabled = b);
     $('fpsSel').disabled = b;
     $('file').disabled = b; $('outSize').disabled = b;
