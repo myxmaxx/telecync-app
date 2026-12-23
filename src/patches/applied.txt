@@ -130,3 +130,5 @@
 131-chronophotography-one-shutter.py
 132-flood.py
 133-flood-fast-cuts.py
+134-kasuritron.py
+135-cut-autochrome.py
