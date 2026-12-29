@@ -591,6 +591,7 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>30 Dec 2026 · 2383</b> (Film). <b>Print (2383)</b> now has its own preset, next to Bourgeois: the picture as if shot on cinema negative and printed on 2383, the stock most cinema films were shown on, with light, fine grain and a faint glow round bright lights. No scratches or flicker. <b>Print exposure</b> (Film tab) makes it darker and richer, or lighter.</li>
       <li><b>30 Dec 2026 · A new green, and a new presets window</b>. The green is now as on a real fluorescent display: the lines and lights themselves are nearly white and only their glow is green. The <b>presets window</b> is such a display: a bigger number and name, with the unlit bars, the fine mesh and the wires of the tube behind them. It sits where it was, with the same arrows and dots. The small picture in it is gone, which gives long names their room.</li>
       <li><b>28 Dec 2026 · Memory is now Daguerre, in pale metal colours</b>. Named after Louis Daguerre, whose process it copies. The clip’s own colours now come through as pale metal instead of plain silver, a soft light slides over the plate, and tarnish begins with thin rims of blue, rose and gold. <b>Metal colour</b> sets how much; at 0 it is plain silver, as before. Looks you saved with Memory stay silver.</li>
       <li><b>28 Dec 2026 · Solid Metal Liquid is in Lossy; Chronograph</b>. Solid Metal Liquid has moved from Film to Lossy, next to Kasuritron, and its sliders have moved to the Lossy tab with it; <b>Violet</b> appears in the same row as before. Chronophotography is now called <b>Chronograph</b>. Nothing about how they look has changed, and looks you saved with them still work.</li>
@@ -1221,6 +1222,8 @@ TCL.add('open', 'page opened');
     // Bourgeois: the overly rich Kodak look of a graded fashion short; olive-gold greens, a soft teal sky, deep
     // blacks, creamy highlights, a light orange halation and fine grain
     'Bourgeois':   {rich:1,fhal:.12,grain:.12,gsize:.25},
+    // 2383: a clean cinema print, Vision3 250D negative on 2383 print stock; no damage, no other grade
+    '2383':        {prt:1,prte:.65,fhal:.1,grain:.12,gsize:.2},
     // wet-plate tintype: blue-sensitive plate tones, sharp centre melting to the edges, a long exposure that
     // smears movement, and a faint second exposure from earlier in the clip; damage is left to Adjust
     // early camera phone (mid-2000s 3G phone video): tiny sensor, burnt cream-green sky, murky blacks, uneven frames
@@ -1372,7 +1375,7 @@ TCL.add('open', 'page opened');
   const GROUPS = {
     CRT: ['CRT Lines', 'CRT TV', 'Ghost', 'Trinitron', 'Old TV', 'Console TV', 'Shadow Mask', 'Slot Mask', 'Bent'],
     Cam: ['Cam Rip', 'Telesync', 'DV', 'VHS', 'VHS Archive', 'Filmed TV'],
-    Film: ['Film', 'Art Film', 'Bourgeois', 'Tintype', 'Bayard', 'Daguerre', 'Rayograph', 'Caravaggio', 'Chronograph'],
+    Film: ['Film', 'Art Film', 'Bourgeois', '2383', 'Tintype', 'Bayard', 'Daguerre', 'Rayograph', 'Caravaggio', 'Chronograph'],
     Lossy: ['3G', 'Datamosh', 'Kasuritron', 'Solid Metal Liquid'],
   };
   let grp = 'CRT';
