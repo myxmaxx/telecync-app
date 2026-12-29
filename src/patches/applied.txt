@@ -140,3 +140,6 @@
 141-export-grain.py
 142-cut-melt.py
 143-violet.py
+144-lossy-liquid-chronograph.py
+145-daguerre.py
+155-green-and-window.py

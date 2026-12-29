@@ -380,9 +380,6 @@ section.collapsed > :not(.sh){display:none !important}
 .zb{font-family:"Share Tech Mono",monospace;font-size:14px;color:var(--mid);justify-self:start}
 #chDisp{align-items:center}
 #chDisp .nm{flex:0 1 auto;min-width:0}
-.chth{margin-left:auto;flex:0 0 auto;width:60px;height:45px;border-radius:2px;display:block;image-rendering:auto}
-.chth:not([src]){visibility:hidden}
-.chan.dim .chth{opacity:.35}
 .resetBtn.on{border-color:var(--osd);color:var(--osd)}
 .stage.cropping{touch-action:none;cursor:grab}
 .stage.cropping:active{cursor:grabbing}
@@ -460,6 +457,23 @@ section.collapsed .chev::after{display:block}
 #fbar{gap:6px}
 #fbar .fseg{font-size:9.5px;padding:6px 9px 7px}
 .fseg.err:not(.on)::before{content:"";position:absolute;left:50%;top:-7px;width:3px;height:3px;margin-left:-1.5px;border-radius:0.5px;background:#ff5a48;box-shadow:0 0 6px #ff5a48}
+/* the green (155): a nearly white core, with the green only in its glow, as in a fluorescent display */
+:root{--core:#dcffc6;--glow:0 0 6px rgba(156,255,122,.6)}
+.brand{color:var(--core)}.brand .segd{overflow:visible;filter:drop-shadow(0 0 1.5px rgba(156,255,122,.9)) drop-shadow(0 0 5px rgba(156,255,122,.55))}
+.win,.row input.win,.trim b,.cmp,.drop span,.pi.on .num,.mp button.n.active,#pCopy.done{color:var(--core);text-shadow:var(--glow)}
+.time .segd{overflow:visible;filter:drop-shadow(0 0 1.2px rgba(156,255,122,.9)) drop-shadow(0 0 4px rgba(156,255,122,.5))}
+.led.on i,.dot.on::before,.phbar i{background:var(--core);box-shadow:0 0 5px 1px var(--osd),0 0 13px 3px rgba(156,255,122,.35)}
+.seg.on::before,.resetBtn.on::before{background:var(--core);box-shadow:0 0 4px 1px var(--osd),0 0 11px 2px rgba(156,255,122,.4)}
+.resetBtn.on,.resetBtn:active,.arrow:active,.pm:active,.lpw:active,.key.on b{color:var(--core)}
+.bar i{background:var(--core);box-shadow:0 0 5px var(--osd)}
+#seek:not(:disabled)::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--core) var(--p,0%),var(--edge) var(--p,0%))}
+#seek:not(:disabled)::-webkit-slider-thumb{background:var(--core);box-shadow:0 0 5px 1px var(--osd),0 0 12px 3px rgba(156,255,122,.35)}
+#seek:not(:disabled)::-moz-range-progress{background:var(--core)}#seek:not(:disabled)::-moz-range-thumb{background:var(--core);box-shadow:0 0 5px 1px var(--osd)}
+/* the presets window */
+#chDisp{position:relative;height:63px;padding:0;overflow:hidden;box-shadow:0 0 0 1px #000,0 1px 0 1px rgba(255,255,255,.05)}
+#chTube{position:absolute;left:0;top:0;width:100%;display:block}
+.chan.dim .pdisp{color:var(--core);text-shadow:none}
+#chDisp .nm{position:absolute;left:72px;right:12px;top:21px;font:15px/1.2 "Share Tech Mono",monospace;letter-spacing:.06em}#chDisp .nm[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -520,7 +534,7 @@ section.collapsed .chev::after{display:block}
       <section>
         <button class="sh" aria-expanded="true"><span class="lbl">Presets</span><i class="chev"></i></button>
         <div class="pattern pgroups" id="pgroups"></div>
-        <div class="chan" id="chan"><div class="win pdisp" id="chDisp"><span class="n" id="chNum">01</span><span class="nm" id="chName">CRT Lines</span><img class="chth" id="chThumb" alt=""></div><button class="arrow" id="chPrev" aria-label="Previous preset">&#9664;</button><button class="arrow" id="chNext" aria-label="Next preset">&#9654;</button></div>
+        <div class="chan" id="chan"><div class="win pdisp" id="chDisp" role="img"><canvas id="chTube" aria-hidden="true"></canvas><span class="nm" id="chName" hidden></span></div><button class="arrow" id="chPrev" aria-label="Previous preset">&#9664;</button><button class="arrow" id="chNext" aria-label="Next preset">&#9654;</button></div>
         <div class="dots" id="presets"></div>
       </section>
       <section data-shut="1">
@@ -577,6 +591,9 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>30 Dec 2026 · A new green, and a new presets window</b>. The green is now as on a real fluorescent display: the lines and lights themselves are nearly white and only their glow is green. The <b>presets window</b> is such a display: a bigger number and name, with the unlit bars, the fine mesh and the wires of the tube behind them. It sits where it was, with the same arrows and dots. The small picture in it is gone, which gives long names their room.</li>
+      <li><b>28 Dec 2026 · Memory is now Daguerre, in pale metal colours</b>. Named after Louis Daguerre, whose process it copies. The clip’s own colours now come through as pale metal instead of plain silver, a soft light slides over the plate, and tarnish begins with thin rims of blue, rose and gold. <b>Metal colour</b> sets how much; at 0 it is plain silver, as before. Looks you saved with Memory stay silver.</li>
+      <li><b>28 Dec 2026 · Solid Metal Liquid is in Lossy; Chronograph</b>. Solid Metal Liquid has moved from Film to Lossy, next to Kasuritron, and its sliders have moved to the Lossy tab with it; <b>Violet</b> appears in the same row as before. Chronophotography is now called <b>Chronograph</b>. Nothing about how they look has changed, and looks you saved with them still work.</li>
       <li><b>26 Dec 2026 · Solid Metal Liquid in violet</b>. A second set of colours for the same look: charcoal, violet, teal and cream, with a wider light round the person and a grain that breaks the colours into dots. With the preset on, tap <b>Violet</b> beside B&amp;W; blue is as it was. Saved videos now keep the look’s grain in both colours, so an export starts with a short check, as Film’s does.</li>
       <li><b>26 Dec 2026 · Datamosh melts through cuts</b>. A new control in the Lossy tab, <b>Cut melt</b>: at a cut the old shot stays, and the new one tears its way through it, block by block, as when a damaged video loses the frame that starts a new scene. It is at 70 in the Datamosh preset, where cuts used to snap clean; set it to 0 to have that back. Quick cuts make it shorter. Clips without cuts look as before.</li>
       <li><b>26 Dec 2026 · Film grain in exports</b>. Saved videos now keep the grain you see in the preview. Until now most of it was lost on the way, above all its colour, and skin came out too smooth. Before each export the app encodes ten frames to see how your phone treats the grain, and sets its strength to match. Files with plenty of grain, such as Film and Art Film, are up to three times larger. Looks without film grain are as before.</li>
@@ -768,7 +785,7 @@ section.collapsed .chev::after{display:block}
       <li>The export library, Mediabunny, from jsDelivr (cdn.jsdelivr.net).</li>
       <li>Only when you turn on Depth of field, Rayograph or Caravaggio’s Room: ONNX Runtime Web from jsDelivr, and the Depth Anything V2 Small model (about 30 to 50 MB) from Hugging Face (huggingface.co).</li>
       <li>Only when you use Solid Metal Liquid or Kasuritron: the same MediaPipe, and two models (about 17 MB together) from Google (storage.googleapis.com), to tell clothes from skin and hair.</li>
-      <li>Only when you use Chronophotography: MediaPipe Tasks Vision from jsDelivr, and its pose model (about 6 MB) from Google (storage.googleapis.com). This version of MediaPipe sends nothing back.</li>
+      <li>Only when you use Chronograph: MediaPipe Tasks Vision from jsDelivr, and its pose model (about 6 MB) from Google (storage.googleapis.com). This version of MediaPipe sends nothing back.</li>
       <li>Only when you turn on Depth of field or use Caravaggio: the same MediaPipe, and its face model (about 4 MB) from Google (storage.googleapis.com), to focus on the eyes and to shade the face.</li>
     </ul>
     <p>Each is downloaded once and kept on your device, so the app works offline afterwards.</p>
@@ -844,6 +861,84 @@ TCL.add('open', 'page opened');
     return [[x1,y1],[x1+ux*q+nx*q,y1+uy*q+ny*q],[x2-ux*q+nx*q,y2-uy*q+ny*q],[x2,y2],[x2-ux*q-nx*q,y2-uy*q-ny*q],[x1+ux*q-nx*q,y1+uy*q-ny*q]]
       .map(([px, py]) => (px + x).toFixed(1) + ',' + py.toFixed(1)).join(' ');
   }
+  function segPts(k){
+    const [x1, y1, x2, y2] = SP[k], q = (SDIAG[k] ? 15 : ST) / 2, L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+    return [[x1,y1],[x1+ux*q+nx*q,y1+uy*q+ny*q],[x2-ux*q+nx*q,y2-uy*q+ny*q],[x2,y2],[x2-ux*q-nx*q,y2-uy*q-ny*q],[x1+ux*q-nx*q,y1+uy*q-ny*q]];
+  }
+  let tubeSeed = 7; const tubeRnd = () => (tubeSeed = (tubeSeed * 16807) % 2147483647) / 2147483647;
+  const tubeDigits = (tag, n, x, y, h, adv, grid, lean, hide) => {
+    const k = h / SH, t = Math.tan(lean * Math.PI / 180), o = [];
+    for (let q = 0; q < n; q++) for (const g of grid) o.push({key: tag + q + g, hide, p: [segPts(g).map(([a, b]) => [a*k + x + q*adv + (h/2 - b*k)*t, b*k + y])]});
+    return o;
+  };
+  class Tube {
+    constructor(cv){ this.cv = cv; this.c = cv.getContext('2d'); this.lv = {}; }
+    mk(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return [c, c.getContext('2d')]; }
+    fill(g, i){
+      if (!i.t) { g.fill(i.path); return; }
+      g.font = `600 ${i.s}px Inter,sans-serif`; g.fillText(i.t, i.x, i.y);
+      if (i.box) { const w = g.measureText(i.t).width; g.lineWidth = .9; g.strokeStyle = g.fillStyle; g.strokeRect(i.x - 3, i.y - i.s*.73 - 2.6, w + 6, i.s*.73 + 5.2); }
+    }
+    lay(L, w){
+      if (this.L) this.L.items.forEach(i => { this.lv[i.key] = i.v; });   // keeps what is lit when the layout changes
+      this.L = L; const d = Math.min(3, devicePixelRatio || 1), k = this.k = w / L.W * d, cv = this.cv;
+      cv.width = Math.round(w * d); cv.height = Math.round(L.H * k); cv.style.height = (L.H * w / L.W) + 'px'; tubeSeed = 7;
+      for (const i of L.items) {
+        if (i.p) { i.path = new Path2D(); for (const q of i.p) { q.forEach(([x, y], n) => n ? i.path.lineTo(x, y) : i.path.moveTo(x, y)); i.path.closePath(); } }
+        i.wear = 1 - .16 * tubeRnd()**2;
+      }
+      const W = cv.width, H = cv.height, rnd = tubeRnd; [this.E, this.e] = this.mk(W, H); this.G = [2, 4, 8, 20].map(q => this.mk(W / q, H / q));
+      // the honeycomb mesh
+      const [M, m] = this.mk(W, H); m.scale(k, k); m.beginPath(); for (const [a, b, c, e] of L.groups) m.rect(a, b, c - a, e - b); m.clip(); m.lineWidth = .42; m.strokeStyle = '#000'; m.beginPath();
+      const r = 2.05, hx = r * Math.sqrt(3);
+      for (let y = 0, n = 0; y < L.H + 4; y += r * 1.5, n++) for (let x = n % 2 ? hx / 2 : 0; x < L.W + 4; x += hx) for (let q = 0; q < 4; q++) { const a = Math.PI / 6 + q * Math.PI / 3; m[q ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); }
+      m.stroke(); this.M = M;
+      // everything that is there when nothing is lit
+      const [B, b] = this.mk(W, H); b.scale(k, k); b.fillStyle = '#0d0b0a'; b.fillRect(0, 0, L.W, L.H);
+      b.lineWidth = 1.3; b.strokeStyle = 'rgba(150,105,75,.10)';
+      for (let n = 0; n < 22; n++) { let x = rnd() * L.W, y = rnd() * L.H; b.beginPath(); b.moveTo(x, y); for (let q = 0; q < 3; q++) { if (q % 2) y += (rnd() - .5) * 50; else x += (rnd() - .5) * 120; b.lineTo(x, y); } b.stroke(); }
+      for (const i of L.items) if (!i.hide) { b.fillStyle = i.red ? '#40281f' : i.t ? '#3b3f3c' : '#2f3331'; this.fill(b, i); }
+      const [N, nn] = this.mk(W / 2, H / 2), im = nn.createImageData(N.width, N.height);
+      for (let q = 0; q < im.data.length; q += 4) { im.data[q] = im.data[q+1] = im.data[q+2] = rnd() * 255; im.data[q+3] = 26; }
+      nn.putImageData(im, 0, 0); b.globalCompositeOperation = 'overlay'; b.drawImage(N, 0, 0, L.W, L.H); b.globalCompositeOperation = 'source-over';
+      b.globalAlpha = .42; b.drawImage(M, 0, 0, L.W, L.H); b.globalAlpha = 1;
+      if (!L.bare) {
+        for (const [a, c, e, f] of L.groups) { b.lineWidth = .8; b.strokeStyle = 'rgba(165,118,82,.42)'; b.strokeRect(a, c, e - a, f - c); b.lineWidth = .35; b.strokeStyle = 'rgba(255,225,190,.10)'; b.strokeRect(a - .5, c - .5, e - a, f - c); }
+        b.fillStyle = 'rgba(150,165,160,.20)'; for (let x = 26; x < L.W - 20; x += 36 + rnd() * 46) { b.beginPath(); b.ellipse(x, L.H - 3.4, 4 + rnd() * 3, 1.5, 0, 0, 7); b.fill(); }
+      }
+      b.strokeStyle = 'rgba(190,180,160,.17)'; b.lineWidth = .5; for (const y of L.wires) { b.beginPath(); b.moveTo(3, y); b.lineTo(L.W - 3, y + .3); b.stroke(); }
+      b.fillStyle = 'rgba(235,240,230,.20)'; for (let n = 0; n < (L.bare ? 5 : 14); n++) { b.beginPath(); b.arc(rnd() * L.W, rnd() * L.H, .18 + rnd() * .3, 0, 7); b.fill(); }
+      let g = b.createLinearGradient(0, 0, 0, L.H); g.addColorStop(0, 'rgba(255,240,220,.075)'); g.addColorStop(.45, 'rgba(255,240,220,.012)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); b.fillStyle = g; b.fillRect(0, 0, L.W, L.H);
+      const sd = L.bare ? 6 : 13; for (const [x0, x1] of [[0, sd], [L.W, L.W - sd]]) { g = b.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = g; b.fillRect(0, 0, L.W, L.H); }
+      this.B = B;
+    }
+    // on: key → brightness 0..1 (negative: orange); heat: the wires glowing red. True while anything is still changing
+    draw(on, heat, snap){
+      const {L, k, c, e, E} = this, W = E.width, H = E.height; let live = false;
+      const now = performance.now(), look = 1 - Math.exp(-Math.min(40, now - (this.at || 0)) / 55); this.at = now;   // the look's name, number and dash fade by the clock
+      e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'source-over'; e.globalAlpha = 1; e.clearRect(0, 0, W, H); e.setTransform(k, 0, 0, k, 0, 0);
+      for (const i of L.items) {
+        const z = on[i.key] || 0, t = Math.abs(z); if (i.v === undefined) i.v = this.lv[i.key] || 0;
+        let n = snap ? t : i.v + (t - i.v) * (t > i.v ? .72 : (this.quick || /^t\d/).test(i.key) ? .93 : /^[ndk]\d/.test(i.key) ? look : .17);   // lights quickly, fades slowly; the clock faster, so frames don't smear
+        if (Math.abs(n - t) < .012) n = t; else live = true;
+        i.v = n; if (n <= .012) continue;
+        if (z) i.o = z < 0; e.globalAlpha = Math.min(1, n * i.wear); e.fillStyle = i.red || i.o ? '#ff6428' : '#98fb76'; this.fill(e, i);
+      }
+      e.setTransform(1, 0, 0, 1, 0, 0); e.globalAlpha = .40; e.globalCompositeOperation = 'destination-out'; e.drawImage(this.M, 0, 0);
+      let s = E; for (const [g, x] of this.G) { x.clearRect(0, 0, g.width, g.height); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, g.width, g.height); s = g; }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.imageSmoothingQuality = 'high'; c.drawImage(this.B, 0, 0);
+      c.globalCompositeOperation = 'lighter'; for (const [n, a] of [[1, .26], [2, .34], [3, .46]]) { c.globalAlpha = a; c.drawImage(this.G[n][0], 0, 0, W, H); }
+      c.globalAlpha = 1; c.drawImage(E, 0, 0); c.globalAlpha = .10; c.drawImage(E, 0, 0);
+      const wires = () => { for (const y of L.wires) { c.beginPath(); c.moveTo(3, y); c.lineTo(L.W - 3, y + .3); c.stroke(); } };
+      c.setTransform(k, 0, 0, k, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.lineWidth = .45; c.strokeStyle = 'rgba(30,34,20,.55)'; wires();
+      if (heat > .01) { c.globalCompositeOperation = 'lighter'; for (const [w, a] of [[5, .07], [2, .16], [.6, .95]]) { c.lineWidth = w; c.strokeStyle = `rgba(255,112,34,${a * heat})`; wires(); } }
+      return live;
+    }
+  }
+  const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the warm-up: the wires glow, then the bars come up with a flicker. t in seconds since it began; null once it is over
+  function tubeWarm(t){ return CALM || t > 1.9 ? null : {heat: Math.max(0, Math.min(1, t / .5) * (1 - Math.max(0, Math.min(1, t - .9)))), dark: t < .45, half: t < .95 ? (t - .45) * .5 : 0}; }
+  const tubeFlick = (w, q, t) => w.half * (.4 + .6 * Math.abs(Math.sin(q * 7.3 + Math.floor(t * 14))));
   // which map and grid draw a character: 'logo' and '7' fall back to the name letters for anything they can't make
   function segGlyph(ch, mode){
     if (mode === 'logo' && LOGO[ch]) return [LOGO[ch], GRIDL];
@@ -1022,7 +1117,8 @@ TCL.add('open', 'page opened');
       ['ptex',     'Paper texture',      0, 1,   0.01],
       ['pedge',    'Sheet edges',        0, 1,   0.01],
       ['devf',     'Develop and fade',   0, 1,   0.01],
-      ['mem',      'Memory',             0, 1,   0.01],
+      ['mem',      'Daguerre',           0, 1,   0.01],
+      ['memc',     'Metal colour',       0, 1,   0.01],
       ['memv',     'Voice holds',        0, 1,   0.01],
       ['memdj',    'Déjà vu',            0, 1,   0.01],
       ['ray',      'Rayograph',          0, 1,   0.01],
@@ -1034,17 +1130,11 @@ TCL.add('open', 'page opened');
       ['cars',     'Spread',             0, 1,   0.01],
       ['carf',     'Follow face',        0, 1,   1],
       ['carr',     'Room',               0, 1,   0.01],
-      ['chr',      'Chronophotography',  0, 1,   0.01],
+      ['chr',      'Chronograph',        0, 1,   0.01],
       ['chrd',     'Shutter',            0, 1,   0.01],
       ['chrt',     'Trail',              0, 1,   0.01],
       ['chrs',     'Solarisation',       0, 1,   0.01],
       ['chrl',     'Lines',              0, 1,   0.01],
-      ['flo',      'Liquid look',        0, 1,   0.01],
-      ['flh',      'Flood',              0, 1,   0.01],
-      ['flm',      'Metal',              0, 1,   0.01],
-      ['flg',      'Glow',               0, 1,   0.01],
-      ['flv',      'Violet',             0, 1,   0.01],
-      ['fls',      'Sound',              0, 1,   0.01],
     ]],
     ['Lossy', [
       ['phone',    'Phone sensor',       0, 1,   0.01],
@@ -1061,6 +1151,12 @@ TCL.add('open', 'page opened');
       ['blb',      'Bleed',              0, 1,   0.01],
       ['blf',      'Fold',               0, 1,   0.01],
       ['blo',      'Streak sound',       0, 1,   0.01],
+      ['flo',      'Liquid look',        0, 1,   0.01],
+      ['flh',      'Flood',              0, 1,   0.01],
+      ['flm',      'Metal',              0, 1,   0.01],
+      ['flg',      'Glow',               0, 1,   0.01],
+      ['flv',      'Violet',             0, 1,   0.01],
+      ['fls',      'Sound',              0, 1,   0.01],
     ]],
     ['Lens', [
       ['tdof',     'Depth of field',     0, 1,   0.01],
@@ -1086,7 +1182,7 @@ TCL.add('open', 'page opened');
     ]],
   ];
   const defs = groups.flatMap(g => g[1]);
-  const Z = {curve:0,scan:0,lines:240,beam:.45,beamBloom:.5,hsoft:.3,mask:0,aberr:0,bloom:0,vignette:0,noise:0,jitter:0,roll:0,flicker:0,sat:1,bright:1,maskType:2,tint:0,ghost:0,interlace:0,soft:0,sharpen:0,frame:0,sepia:0,crawl:0,halation:0,converge:0,pitch:8,gap:.2,dotGlow:.35,zoom:1,panX:0,panY:0,dof:0,focus:.5,chroma:0,dotcrawl:0,tracking:0,dropout:0,shutter:0,tvbeat:0,camnz:0,bend:0,edgefocus:0,afterglow:0,tube:0,cool:0,corner:0,cyl:0,tilt:0,mbloom:0,nbeam:0,smear:0,split:0,echo:0,twitter:0,pal:0,overscan:0,rbloom:0,purity:0,haze:0,tone:0,clip:0,hotspot:0,expo:0,drift:0,keystone:0,judder:0,comp:0,grain:0,gsize:0,stock:0,rich:0,prt:0,prte:.5,reds:0,rolloff:0,fcon:0,fhal:0,weave:0,dens:0,mono:0,rev:0,bwfilt:0,sTape:0,sRoom:0,sFilm:0,sTube:0,vchroma:0,vcol:0,vstreak:0,gen:0,flag:0,wob:0,clog:0,abl:0,dline:0,tstart:0,tloss:0,plate:0,dexp:0,pdmg:0,lexp:0,paper:0,ptex:0,pedge:0,devf:0,mem:0,memv:0,memdj:0,ray:0,rayt:.5,car:0,carh:.3,carl:.15,carv:.45,cars:.6,carf:1,carr:0,chr:0,chrd:0,chrs:0,chrl:0,chrt:.5,flo:0,flh:.6,flm:1,flg:.6,flv:0,fls:.5,bld:0,bls:.6,blb:.5,blf:0,blo:.5,phone:0,pdrop:0,pblur:0,pbrk:0,pexp:0,pcut:0,pmic:0,pbloom:0,pmosh:0,pmelt:0,vres:0,vbrt:0,vsmr:0,vcut:0,vlag:0,vwht:0,vdep:0,tdof:0,tfoc:0,tpull:0,tbok:0,tswl:0};
+  const Z = {curve:0,scan:0,lines:240,beam:.45,beamBloom:.5,hsoft:.3,mask:0,aberr:0,bloom:0,vignette:0,noise:0,jitter:0,roll:0,flicker:0,sat:1,bright:1,maskType:2,tint:0,ghost:0,interlace:0,soft:0,sharpen:0,frame:0,sepia:0,crawl:0,halation:0,converge:0,pitch:8,gap:.2,dotGlow:.35,zoom:1,panX:0,panY:0,dof:0,focus:.5,chroma:0,dotcrawl:0,tracking:0,dropout:0,shutter:0,tvbeat:0,camnz:0,bend:0,edgefocus:0,afterglow:0,tube:0,cool:0,corner:0,cyl:0,tilt:0,mbloom:0,nbeam:0,smear:0,split:0,echo:0,twitter:0,pal:0,overscan:0,rbloom:0,purity:0,haze:0,tone:0,clip:0,hotspot:0,expo:0,drift:0,keystone:0,judder:0,comp:0,grain:0,gsize:0,stock:0,rich:0,prt:0,prte:.5,reds:0,rolloff:0,fcon:0,fhal:0,weave:0,dens:0,mono:0,rev:0,bwfilt:0,sTape:0,sRoom:0,sFilm:0,sTube:0,vchroma:0,vcol:0,vstreak:0,gen:0,flag:0,wob:0,clog:0,abl:0,dline:0,tstart:0,tloss:0,plate:0,dexp:0,pdmg:0,lexp:0,paper:0,ptex:0,pedge:0,devf:0,mem:0,memc:0,memv:0,memdj:0,ray:0,rayt:.5,car:0,carh:.3,carl:.15,carv:.45,cars:.6,carf:1,carr:0,chr:0,chrd:0,chrs:0,chrl:0,chrt:.5,flo:0,flh:.6,flm:1,flg:.6,flv:0,fls:.5,bld:0,bls:.6,blb:.5,blf:0,blo:.5,phone:0,pdrop:0,pblur:0,pbrk:0,pexp:0,pcut:0,pmic:0,pbloom:0,pmosh:0,pmelt:0,vres:0,vbrt:0,vsmr:0,vcut:0,vlag:0,vwht:0,vdep:0,tdof:0,tfoc:0,tpull:0,tbok:0,tswl:0};
   const BASE = Z;
   const presets = {
     'Off':       {}, // every effect neutral: the plain picture
@@ -1136,10 +1232,10 @@ TCL.add('open', 'page opened');
     'Bayard':      {paper:1,lexp:.95,ptex:.5,pedge:.7,soft:.35,vignette:.15,grain:.05,gsize:.2},
     // Memory (Claude's own): the picture forgets a long shot from the edges in, like a print fading in a window;
     // the voice holds it, now and then it slips back a few seconds, and a cut brings it all back
-    'Memory':      {mem:.75,memv:.7,memdj:.5,lexp:.35},
+    'Daguerre':    {mem:.75,memc:.7,memv:.7,memdj:.5,lexp:.35},
     'Rayograph':   {ray:1,rayt:.5,grain:.06,gsize:.3},
     'Caravaggio':  {car:1,carh:.3,carl:.15,carv:.45,cars:.6,carf:0,carr:0,rayt:0,grain:.05,gsize:.3},
-    'Chronophotography': {chr:1,chrd:.3,chrt:.5,chrs:0,grain:.1,gsize:.3},
+    'Chronograph': {chr:1,chrd:.3,chrt:.5,chrs:0,grain:.1,gsize:.3},
     'Solid Metal Liquid': {flo:1,flh:.6,flm:1,flg:.6,fls:.5},
     'Kasuritron':  {bld:1,bls:.6,blb:.5,blf:.6,blo:.5},
     'Telesync':    {haze:.55,tone:.45,clip:.3,hotspot:.55,expo:.2,judder:.5,comp:.15,soft:.3,smear:.4,noise:.04,sat:.85,sepia:.2,vignette:.2,bloom:.25,sRoom:.35},
@@ -1191,7 +1287,7 @@ TCL.add('open', 'page opened');
     btn.addEventListener('click', e => { if (e.detail === 0) step(); });
     btn.addEventListener('contextmenu', e => e.preventDefault());
   }
-  const HELP = {"tswl": "With Depth of field and Bokeh: the creamy background leans gently round the picture, as on a Super-Takumar wide open. Towards the edges, out-of-focus shapes stretch a little along circles round the middle and lines pick up a faint doubled edge; bright points that stand out get soft outlines. <b>About 50 is the lens on an ordinary day, a whisper; 100 is the lens at its most swirly.</b>", "tbok": "With Depth of field: the background falls away smooth and creamy, the way an old fast lens draws it wide open. Bright points behind the subject, such as lights, sparkles on water or sun through leaves, become soft glowing discs, and a big bright light hazes the picture round it. <b>Matched to a real Super-Takumar 50mm f/1.4.</b>", "tfoc": "With Depth of field: where the focus sits. <b>At 0 it focuses on the eyes when there is a face</b> (found by a small face model, about 4 MB the first time), otherwise on the nearest thing; raise it to focus further back, so a figure behind a pillar stays sharp and the pillar goes soft. It still follows the scene as things move.", "tpull": "With Depth of field: how the focus travels when the subject changes, like a lens being turned. 0 is quick; 100 is a slow, deliberate pull of about two seconds. On a cut it jumps straight there.", "tdof": "Real depth of field: an AI model works out how far away each part of the picture is, keeps the nearest subject sharp and blurs what is behind. <b>The first time, it downloads the depth model (about 30 to 50 MB), then works offline. It runs on your device; nothing is sent anywhere.</b> Works with every look and stays on when you change preset. Exports with it are slower.", "vres": "Detail at the resolution of a home video tape: soft, with a dark outline on edges, and colour softer still, sitting a little to the right of the detail. <b>70 is the designed look.</b>", "vcut": "At each cut the tape loses its tracking for a moment: the bottom lines tear and a torn band passes, then it settles, as on an edited or re-recorded tape.", "vlag": "Colour trails a little behind movement, as VHS records colour at far less detail than brightness: a faint coloured ghost on a moving hand, nothing on still things.", "vsmr": "Bright lights smear sideways, evenly to both sides and much wider than they are tall, in their own colour, as on a played-back tape.", "vbrt": "The brightest spots, like light on water, trail to the right in short soft streaks, as on tape.", "vwht": "Whites never quite reach white and the middle tones sit lower, as on a played-back tape.", "vdep": "Undoes the flat, evenly lit look of a phone: areas in shade fall away and lit areas stand forward, so the picture has the depth of a single exposure.", "pbloom": "Datamosh bloom: now and then, while something moves, that one moment's movement repeats over and over, so moving parts drag on, stretch and catch in pieces. <b>Matched to real datamoshed video.</b> Clips only.", "pmelt": "At a cut the old shot stays on screen and the new one tears its way through it: its movement drags the old picture about, and its own picture arrives in blocks and patches. 70 takes about two and a half seconds, 100 about three; quick cuts make it shorter by themselves. Works without Bloom. Clips only.", "pmosh": "With Bloom: after a bloom the clip plays on over the damaged picture instead of the clean one, as when a video has no fresh keyframe. New movement drags the damage further, and new changes, such as eyes opening, paint themselves onto it while the colours run. Then it snaps clean. <b>Above 70 the colours run wild. Turn it down for a shorter, tamer mosh; 0 snaps clean straight after the bloom.</b>", "pmic": "The sound of an early camera phone: the narrow phone band, its codec, wind and handling on the tiny mic, and its automatic gain pumping the level. In mono. 70 is the designed sound; 100 is rougher.", "pcut": "With Phone sensor: at a cut, the last shot smears out through the new one for a few frames, in the same way movement smears. Works on its own, whatever Motion blur and Pixel residue are set to. Clips only.", "pexp": "With Phone sensor: the phone meters each scene, so bright scenes are turned down and faces keep their tone, while skies and white things still burn. At 0 the exposure is fixed and bright scenes burn out. It takes a moment to catch up after a cut.", "pblur": "With Phone sensor: moving things streak and turn see-through, as when a phone keeps its shutter open for most of each frame. Clips only.", "pbrk": "With Phone sensor: where the picture changes a lot it breaks into soft blocks that sharpen back over the next frames; parts that barely change are not updated at all, so they hold still. Clips only.", "phone": "An early camera phone: about 176 pixels across, scaled up soft. Exposed for the shadows, so darks go murky and bright skies burn out to a pale cream-green. Colour at about half. <b>From a real mid-2000s phone clip.</b>", "pdrop": "About 15 frames a second, with some frames held longer than others, so movement stutters unevenly, as when a phone drops frames. Clips only.", "paper": "Bayard's direct positive paper: chocolate-brown shadows turning slate blue-grey, pale lavender-grey lights, never black. <b>Colours from his own test sheet.</b>", "ptex": "The writing paper the picture sits in: faint cloudy unevenness and fibres, most visible in the darks.", "pedge": "A darker band round the sheet and soft stains towards the corners; the middle stays clean. On a clip the stains drift like dunes: they gather from fine grain, hold, then blow away while others form.", "devf": "On a clip: the picture develops out of the dark at the start and fades into bare paper at the end.", "mem": "The picture becomes a daguerreotype and forgets each shot the longer it stays on screen. Tarnish from real decayed plates creeps in from the damaged parts and the edges and spreads slowly, while her face is kept clear; the silver bends the picture like dented metal and catches the light. A cut brings it back as the old plate fades. <b>Plates from the Library of Congress.</b> Higher forgets faster.", "memv": "With Memory: while someone speaks, the picture holds on; in the silences it slips away faster.", "car": "Lit like a Caravaggio: one light from high on the left falls on whatever faces it, and everything behind the person sinks into near-black, with a faint glow in the dark beside them. The footage keeps its own colours, with greens and blues held down; the face is shaded from its real shape. <b>Matched to six of his paintings. Uses the depth model from Depth of field (about 30 to 50 MB the first time) to find the room behind the person, and a small face model (about 4 MB) to place the lamp, then works offline, on your device.</b> Works best on clips that are not already harshly lit.", "carv": "With Caravaggio: how high the lamp is. Low is just above her eyes, lighting the face across with long shadows to the side; high is well above, lighting the brow and the ridge of the nose and throwing the shade down under them and under the chin, as in most of his paintings.", "carr": "With Caravaggio: how much of the room behind the person is cut away. At 0 the room stays as a dim, warm murk and the lamp falls over the whole picture; turned up, the depth model (about 30 to 50 MB the first time) finds the room and sends it towards black.", "cars": "With Caravaggio: how far away the lamp is. Low is close: only the face catches it and the light dies quickly down the body, as in The Calling of St Matthew. High is further back: the light reaches the whole figure.", "carf": "With Caravaggio: at 1 the light follows the face, coming from the side it turns towards. At 0 the lamp stays where Light from puts it, so as the head turns the light moves across the face, from lit to half-lit to dark.", "carh": "With Caravaggio: chiaroscuro, how sharply light gives way to dark. Low is soft, as on Judith's face, with a gentle edge and a lighter shadow side; high is hard, as on David, with a sharp edge and a deep shadow side.", "carl": "With Caravaggio: where the light comes from, measured from the side the face is turned to (a face looking at the camera keeps it as set). Low lights the face from the side it looks towards, the middle from above, high from behind.", "chr": "Photographs of movement: the room goes dark and only the people print, pale, in silver on black. <b>Shutter</b> decides how: in separate flashes, as Etienne-Jules Marey did it in the 1880s, so a movement fans out into a row of poses; or left open, as the Bragaglia brothers did it in Rome in 1911 to 1913 (they called it photodynamism), so a gesture becomes one long streak. Whoever stands still stays solid. <b>Needs movement: someone walking, dancing or jumping. Finds the people with a small pose model: the first time it downloads (about 20 MB), then works offline, on your device.</b>", "chrd": "With Chronophotography: how long the shutter stays open. <b>0 is separate flashes, a sharp pose every quarter of a second (Marey); 100 never closes, so movement becomes a continuous streak (Bragaglia).</b> In between, smears join the poses.", "bld": "The whole Kasuritron look, named after kasuri, the Japanese weaving with feathered, streaky edges: behind the person, every row of pixels is put in order from dark to light, so the place runs into long streaks. The colours are your own. Here and there it bleeds on to the body, <b>never on to the face or hair. Tells people from the background with the same small model as Solid Metal Liquid (about 17 MB the first time, then offline, on your device).</b>", "bls": "With Kasuritron: how much of the background is sorted. <b>At 60 you can still tell where you are; at 100 it dissolves into bands of colour.</b>", "blb": "With Kasuritron: how far the streaks get on to the body. Bare skin goes first, clothes only a little. At 0 the person stays whole.", "blf": "With Kasuritron, on video: when the sound rises, the streaks are carried along by the movement in the picture and fold like cloth; when it quietens they settle. The edges of clothes and hair go with them, <b>the face and neck stay whole.</b> At 0 the streaks stay flat.", "blo": "With Kasuritron: how strongly the music opens up the streaks. Bass counts most. At 0 they keep an even strength.", "flo": "The whole Solid Metal Liquid look: the room’s light hangs in blue curtains, black water climbs from the bottom of every shot and catches the light in thin ripples, and clothes turn to liquid metal, bone white with edges of deep blue and rust. Faces, hair and skin go pale and glow. <b>They are never turned to metal. Best with one person, seen from the waist up or further away. Tells clothes from skin and hair with a small model of its own (about 17 MB the first time, then offline, on your device).</b>", "flh": "With Solid Metal Liquid: how high the black water climbs. <b>At 60 it stops just under the shoulders; above that it goes over the head, and at 100 it swallows the picture.</b>", "flm": "With Solid Metal Liquid: how much of the clothing turns to liquid metal. At 0 the clothes stay cloth, sunk in the blue dark.", "flv": "Solid Metal Liquid’s other colours: charcoal, violet, teal and cream instead of blue, bone and rust, with a wider light round the person and a grain that breaks the borders between the colours into dots. <b>0 is blue, 100 is violet, and anything between mixes the two. The Violet button beside B&amp;W does the same.</b>", "flg": "With Solid Metal Liquid: a halo round faces, hair and skin, and faintly round the metal, that swells with the sound. The curtains sink into the dark to let it show. <b>At 0 there is no halo and the curtains are at their brightest; the pale face stays.</b>", "fls": "With Solid Metal Liquid: how strongly the music pushes the water up and swells the glow. Bass counts most. At 0 the water rises by itself and the glow stays even.", "chrt": "With Chronophotography: how long the earlier poses and streaks stay before they fade. Low keeps only the last moment; high keeps several seconds of movement, until the next cut.", "chrl": "With Chronophotography: Marey's geometric photographs. The people go dark and white lines run down their limbs, with dots at the joints; every pose stays on the plate, so a movement becomes a fan of lines. In between, the figures and the lines mix.", "chrs": "With Chronophotography: solarised, as Man Ray and Lee Miller did it. The brightest tones turn back to silver-grey and a thin dark line forms wherever light meets dark, so every pose is outlined, like an engraving.", "rayt": "With Rayograph: how much of the face shows through the printed shape. At 0 it is smooth and solid; in the middle hair and bare skin show faintly, as before; at full the face is mapped out in greys, like an X-ray.", "ray": "A photogram, as Man Ray and Moholy-Nagy made them: the subject is laid on the photographic paper and lit from above, so it prints as a glowing cream shape on warm black. The nearest parts touch the paper and print sharp; the further away, the softer the edge. <b>Toned from a real 1920s photogram. Uses the depth model from Depth of field: the first time it downloads (about 30 to 50 MB), then works offline, on your device.</b> Until the depth is ready, the picture's brightness stands in.", "memdj": "With Memory: now and then the picture slips back a few seconds for a moment, paler, while the sound carries on. Higher happens more often.", "plate": "A wet-plate tintype: the plate only sees blue light, so reds go dark and blues go pale, with brown shadows and highlights that stay a dull warm grey. <b>Tones taken from real plates.</b>", "dexp": "A second exposure on the same plate: a moment from a few seconds earlier in the clip shows through the darks (on a photo, a closer view of it). <b>Raise it for a stronger ghost.</b>", "pdmg": "The surface of a hand-poured plate: uneven blotches, dust and pale specks, fine scratches.", "lexp": "Long exposure: anything that moves smears and doubles, as when a plate takes seconds to expose. Still parts stay sharp. <b>Near full, moving things fade out altogether.</b>", "bright": "Overall brightness of the picture. <b>Raise it first on a dark clip.</b>", "sat": "How strong the colours are. <b>Lift it a little on dark or faded footage.</b>", "sepia": "Tints the picture brown like an old photograph.", "soft": "Blurs fine detail, as an old lens or a low-resolution source would.", "noise": "Fine moving snow over the picture, from a weak signal.", "vignette": "Darkens the corners and edges.", "scan": "How dark the gaps between the TV's lines are. <b>0 hides the lines.</b>", "lines": "How many lines make up the picture. Fewer lines look coarser and older.", "beam": "How thick each line is drawn.", "beamBloom": "Bright parts of a line swell thicker and dark parts thin out, as on a real tube.", "hsoft": "Softens each line along its length.", "nbeam": "Gives each line a rounded, glowing profile instead of a flat stripe.", "interlace": "Draws odd and even lines on alternate frames, so moving edges comb.", "twitter": "Fine horizontal detail flickers between lines, as on interlaced TV.", "crawl": "The lines slowly creep up the screen.", "pitch": "Size of the red, green and blue dots or stripes, in pixels on a 1080p screen.", "gap": "How much black sits between the coloured dots or stripes.", "dotGlow": "How much each coloured dot glows into its neighbours.", "mask": "How visible the fine dot or stripe pattern is.", "mbloom": "Bright areas glow over the pattern, so it fades where the picture is brightest.", "curve": "Bulges the picture like a curved glass tube.", "cyl": "Curves the screen side to side only, like a Trinitron.", "tilt": "Turns the picture slightly, as on a set that's out of adjustment.", "corner": "Rounds the corners of the picture.", "overscan": "Crops the edges, as TVs hid the edges of the picture behind the bezel.", "edgefocus": "Blurs the picture towards the edges, where an old tube loses focus.", "rbloom": "Bright scenes make the whole picture swell slightly larger.", "purity": "Faint patches of wrong colour, from a magnetised tube.", "frame": "Shows the edge of the screen as seen by a camcorder filming it.", "bloom": "Bright areas glow softly into their surroundings.", "halation": "A wide, faint glow round bright areas, from light scattering in the glass.", "afterglow": "Bright things leave a short fading trail as they move.", "tube": "Deepens the shadows and brightens the highlights. <b>Lower it if the shadows go black.</b>", "abl": "Bright scenes are dimmed overall, as a tube limits its own power. <b>Lower it if the shadows go black.</b>", "cool": "Makes white slightly blue, like older sets.", "aberr": "Coloured edges where red, green and blue don't line up, towards the sides.", "split": "Shifts red and blue sideways across the whole picture.", "echo": "A faint copy of every edge just to the right, from a reflection in the cable.", "sharpen": "A bright and dark outline along edges, from an over-sharpened signal.", "chroma": "Colour spreads sideways past the edges of things.", "smear": "Detail smears along each line, as on a soft analogue signal.", "converge": "The three colours don't quite land in the same place, so edges look doubled.", "ghost": "Moving things leave a faint trail.", "dotcrawl": "Crawling dots along colour edges and rainbows on fine detail, from composite video.", "pal": "Averages each line's colour with the one above, as PAL sets did.", "tracking": "The bottom few lines skew, and a band of torn, snowy picture drifts up and down.", "dropout": "Short white streaks where the tape's coating is missing.", "jitter": "Each line wobbles slightly sideways.", "roll": "A slightly brighter band drifts down the picture, shifting it sideways a little.", "flicker": "The brightness flickers.", "shutter": "A brighter band rolls through, as when a camera films a TV out of sync.", "tvbeat": "A camera filming a TV: the screen flickers brighter and darker every other frame, in bands whose edges roll slowly up the picture. <b>Measured from the TV scenes of Skinamarink.</b>", "camnz": "A camera filming in the dark: coarse, coloured noise that is strongest in the shadows, and blacks lifted slightly towards plum.", "bend": "Bursts of slipping blocks, shifting colour and rainbow bands, like circuit-bent video.", "vchroma": "Blotchy moving colour noise, worst in flat areas, as on VHS.", "vcol": "Colour sits slightly to the right of the detail and looks painted on loosely.", "vstreak": "Short horizontal streaks of noise.", "gen": "A copy of a copy: softer, faded colour, lifted blacks and more noise.", "flag": "The top of the picture bends sideways, as on a worn VHS.", "wob": "The whole picture sways gently from side to side, from an unsteady tape.", "clog": "Now and then the picture breaks into snow for a moment, then recovers.", "dline": "Thin bright lines where the tape is creased or flaked, a few frames at a time.", "tstart": "The start of the clip is crowded with dropouts and settles down after a few seconds, like a much-played tape.", "tloss": "Now and then the picture rolls, breaks up, loses colour and recovers, like a VCR losing tracking.", "haze": "A haze over everything in the colour of what's on screen. <b>Lower it for deeper, cleaner blacks.</b>", "tone": "Shadows lean teal and highlights amber. <b>Lower it if the picture looks cyan.</b>", "clip": "Bright areas burn out to flat colour.", "hotspot": "The middle of the picture is brighter than the edges, as on a cinema screen.", "expo": "Slowly brightens and darkens after cuts, like a camcorder adjusting. <b>Turn it down on dark clips.</b>", "drift": "Handheld sway and small shakes, with the focus sometimes hunting.", "keystone": "The picture is slightly skewed, as if filmed from off to one side.", "judder": "Movement stutters, as when 24 fps film is recorded at 25 or 30 fps.", "comp": "Flat dark areas break into blocks and bands, as in a small file.", "grain": "Film grain that changes every frame, strongest in the midtones.", "gsize": "From fine 35mm grain to clumpy Super 8.", "stock": "A drained film palette: steel blues, olive greens, cool shadows, cream highlights.", "rich": "The overly rich Kodak look: greens go olive-gold, blue skies a deeper, softer teal, every other colour richer, with deep blacks and creamy highlights that stop short of white. Skin of every shade keeps its natural colour. <b>Matched to a graded fashion short filmed in a park.</b>", "prt": "Prints the picture on Kodak 2383, the print film most cinema films were shown on, as if it had been shot on Kodak Vision3 250D negative: denser middle tones, inked blacks, gold skin, olive greens, pale cyan skies, highlights that roll off instead of clipping. The grain sits in the film, under the print. <b>Simulated from Kodak's published data by spektrafilm.</b>", "prte": "With Print (2383): how the picture is exposed onto the film. 50 is the designed density; lower prints darker and richer, higher lighter and more open.", "reds": "Lets strong reds through the film colour.", "rolloff": "Highlights fade softly to white instead of clipping.", "fcon": "Contrast of the film.", "fhal": "A red-orange glow round bright areas, from light bouncing inside the film.", "weave": "The picture drifts slightly in the projector gate.", "dens": "The brightness flickers slightly from frame to frame.", "mono": "Black and white, with film's own balance of tones.", "rev": "A harsher black-and-white curve, like reversal film.", "bwfilt": "Darkens blue skies, like a yellow, orange or red filter on the lens.", "sTape": "Tape hiss and the hum of the machine.", "sRoom": "The echo of a cinema around the sound.", "sFilm": "The whirr and clatter of a projector.", "sTube": "The high whine and low hum of a TV tube."};
+  const HELP = {"tswl": "With Depth of field and Bokeh: the creamy background leans gently round the picture, as on a Super-Takumar wide open. Towards the edges, out-of-focus shapes stretch a little along circles round the middle and lines pick up a faint doubled edge; bright points that stand out get soft outlines. <b>About 50 is the lens on an ordinary day, a whisper; 100 is the lens at its most swirly.</b>", "tbok": "With Depth of field: the background falls away smooth and creamy, the way an old fast lens draws it wide open. Bright points behind the subject, such as lights, sparkles on water or sun through leaves, become soft glowing discs, and a big bright light hazes the picture round it. <b>Matched to a real Super-Takumar 50mm f/1.4.</b>", "tfoc": "With Depth of field: where the focus sits. <b>At 0 it focuses on the eyes when there is a face</b> (found by a small face model, about 4 MB the first time), otherwise on the nearest thing; raise it to focus further back, so a figure behind a pillar stays sharp and the pillar goes soft. It still follows the scene as things move.", "tpull": "With Depth of field: how the focus travels when the subject changes, like a lens being turned. 0 is quick; 100 is a slow, deliberate pull of about two seconds. On a cut it jumps straight there.", "tdof": "Real depth of field: an AI model works out how far away each part of the picture is, keeps the nearest subject sharp and blurs what is behind. <b>The first time, it downloads the depth model (about 30 to 50 MB), then works offline. It runs on your device; nothing is sent anywhere.</b> Works with every look and stays on when you change preset. Exports with it are slower.", "vres": "Detail at the resolution of a home video tape: soft, with a dark outline on edges, and colour softer still, sitting a little to the right of the detail. <b>70 is the designed look.</b>", "vcut": "At each cut the tape loses its tracking for a moment: the bottom lines tear and a torn band passes, then it settles, as on an edited or re-recorded tape.", "vlag": "Colour trails a little behind movement, as VHS records colour at far less detail than brightness: a faint coloured ghost on a moving hand, nothing on still things.", "vsmr": "Bright lights smear sideways, evenly to both sides and much wider than they are tall, in their own colour, as on a played-back tape.", "vbrt": "The brightest spots, like light on water, trail to the right in short soft streaks, as on tape.", "vwht": "Whites never quite reach white and the middle tones sit lower, as on a played-back tape.", "vdep": "Undoes the flat, evenly lit look of a phone: areas in shade fall away and lit areas stand forward, so the picture has the depth of a single exposure.", "pbloom": "Datamosh bloom: now and then, while something moves, that one moment's movement repeats over and over, so moving parts drag on, stretch and catch in pieces. <b>Matched to real datamoshed video.</b> Clips only.", "pmelt": "At a cut the old shot stays on screen and the new one tears its way through it: its movement drags the old picture about, and its own picture arrives in blocks and patches. 70 takes about two and a half seconds, 100 about three; quick cuts make it shorter by themselves. Works without Bloom. Clips only.", "pmosh": "With Bloom: after a bloom the clip plays on over the damaged picture instead of the clean one, as when a video has no fresh keyframe. New movement drags the damage further, and new changes, such as eyes opening, paint themselves onto it while the colours run. Then it snaps clean. <b>Above 70 the colours run wild. Turn it down for a shorter, tamer mosh; 0 snaps clean straight after the bloom.</b>", "pmic": "The sound of an early camera phone: the narrow phone band, its codec, wind and handling on the tiny mic, and its automatic gain pumping the level. In mono. 70 is the designed sound; 100 is rougher.", "pcut": "With Phone sensor: at a cut, the last shot smears out through the new one for a few frames, in the same way movement smears. Works on its own, whatever Motion blur and Pixel residue are set to. Clips only.", "pexp": "With Phone sensor: the phone meters each scene, so bright scenes are turned down and faces keep their tone, while skies and white things still burn. At 0 the exposure is fixed and bright scenes burn out. It takes a moment to catch up after a cut.", "pblur": "With Phone sensor: moving things streak and turn see-through, as when a phone keeps its shutter open for most of each frame. Clips only.", "pbrk": "With Phone sensor: where the picture changes a lot it breaks into soft blocks that sharpen back over the next frames; parts that barely change are not updated at all, so they hold still. Clips only.", "phone": "An early camera phone: about 176 pixels across, scaled up soft. Exposed for the shadows, so darks go murky and bright skies burn out to a pale cream-green. Colour at about half. <b>From a real mid-2000s phone clip.</b>", "pdrop": "About 15 frames a second, with some frames held longer than others, so movement stutters unevenly, as when a phone drops frames. Clips only.", "paper": "Bayard's direct positive paper: chocolate-brown shadows turning slate blue-grey, pale lavender-grey lights, never black. <b>Colours from his own test sheet.</b>", "ptex": "The writing paper the picture sits in: faint cloudy unevenness and fibres, most visible in the darks.", "pedge": "A darker band round the sheet and soft stains towards the corners; the middle stays clean. On a clip the stains drift like dunes: they gather from fine grain, hold, then blow away while others form.", "devf": "On a clip: the picture develops out of the dark at the start and fades into bare paper at the end.", "mem": "The picture becomes a daguerreotype and forgets each shot the longer it stays on screen. Tarnish from real decayed plates creeps in from the damaged parts and the edges and spreads slowly, while her face is kept clear; the metal bends the picture like a dented sheet and catches the light. A cut brings it back as the old plate fades. <b>Plates from the Library of Congress.</b> Higher forgets faster.", "memc": "With Daguerre: how much of the clip’s own colour is in the metal. The colours come through pale, as if they were part of the silver, and fade where the tarnish creeps in. <b>At 0 it is plain silver.</b>", "memv": "With Daguerre: while someone speaks, the picture holds on; in the silences it slips away faster.", "car": "Lit like a Caravaggio: one light from high on the left falls on whatever faces it, and everything behind the person sinks into near-black, with a faint glow in the dark beside them. The footage keeps its own colours, with greens and blues held down; the face is shaded from its real shape. <b>Matched to six of his paintings. Uses the depth model from Depth of field (about 30 to 50 MB the first time) to find the room behind the person, and a small face model (about 4 MB) to place the lamp, then works offline, on your device.</b> Works best on clips that are not already harshly lit.", "carv": "With Caravaggio: how high the lamp is. Low is just above her eyes, lighting the face across with long shadows to the side; high is well above, lighting the brow and the ridge of the nose and throwing the shade down under them and under the chin, as in most of his paintings.", "carr": "With Caravaggio: how much of the room behind the person is cut away. At 0 the room stays as a dim, warm murk and the lamp falls over the whole picture; turned up, the depth model (about 30 to 50 MB the first time) finds the room and sends it towards black.", "cars": "With Caravaggio: how far away the lamp is. Low is close: only the face catches it and the light dies quickly down the body, as in The Calling of St Matthew. High is further back: the light reaches the whole figure.", "carf": "With Caravaggio: at 1 the light follows the face, coming from the side it turns towards. At 0 the lamp stays where Light from puts it, so as the head turns the light moves across the face, from lit to half-lit to dark.", "carh": "With Caravaggio: chiaroscuro, how sharply light gives way to dark. Low is soft, as on Judith's face, with a gentle edge and a lighter shadow side; high is hard, as on David, with a sharp edge and a deep shadow side.", "carl": "With Caravaggio: where the light comes from, measured from the side the face is turned to (a face looking at the camera keeps it as set). Low lights the face from the side it looks towards, the middle from above, high from behind.", "chr": "Photographs of movement: the room goes dark and only the people print, pale, in silver on black. <b>Shutter</b> decides how: in separate flashes, as Etienne-Jules Marey did it in the 1880s, so a movement fans out into a row of poses; or left open, as the Bragaglia brothers did it in Rome in 1911 to 1913 (they called it photodynamism), so a gesture becomes one long streak. Whoever stands still stays solid. <b>Needs movement: someone walking, dancing or jumping. Finds the people with a small pose model: the first time it downloads (about 20 MB), then works offline, on your device.</b>", "chrd": "With Chronograph: how long the shutter stays open. <b>0 is separate flashes, a sharp pose every quarter of a second (Marey); 100 never closes, so movement becomes a continuous streak (Bragaglia).</b> In between, smears join the poses.", "bld": "The whole Kasuritron look, named after kasuri, the Japanese weaving with feathered, streaky edges: behind the person, every row of pixels is put in order from dark to light, so the place runs into long streaks. The colours are your own. Here and there it bleeds on to the body, <b>never on to the face or hair. Tells people from the background with the same small model as Solid Metal Liquid (about 17 MB the first time, then offline, on your device).</b>", "bls": "With Kasuritron: how much of the background is sorted. <b>At 60 you can still tell where you are; at 100 it dissolves into bands of colour.</b>", "blb": "With Kasuritron: how far the streaks get on to the body. Bare skin goes first, clothes only a little. At 0 the person stays whole.", "blf": "With Kasuritron, on video: when the sound rises, the streaks are carried along by the movement in the picture and fold like cloth; when it quietens they settle. The edges of clothes and hair go with them, <b>the face and neck stay whole.</b> At 0 the streaks stay flat.", "blo": "With Kasuritron: how strongly the music opens up the streaks. Bass counts most. At 0 they keep an even strength.", "flo": "The whole Solid Metal Liquid look: the room’s light hangs in blue curtains, black water climbs from the bottom of every shot and catches the light in thin ripples, and clothes turn to liquid metal, bone white with edges of deep blue and rust. Faces, hair and skin go pale and glow. <b>They are never turned to metal. Best with one person, seen from the waist up or further away. Tells clothes from skin and hair with a small model of its own (about 17 MB the first time, then offline, on your device).</b>", "flh": "With Solid Metal Liquid: how high the black water climbs. <b>At 60 it stops just under the shoulders; above that it goes over the head, and at 100 it swallows the picture.</b>", "flm": "With Solid Metal Liquid: how much of the clothing turns to liquid metal. At 0 the clothes stay cloth, sunk in the blue dark.", "flv": "Solid Metal Liquid’s other colours: charcoal, violet, teal and cream instead of blue, bone and rust, with a wider light round the person and a grain that breaks the borders between the colours into dots. <b>0 is blue, 100 is violet, and anything between mixes the two. The Violet button in the row of preset groups does the same.</b>", "flg": "With Solid Metal Liquid: a halo round faces, hair and skin, and faintly round the metal, that swells with the sound. The curtains sink into the dark to let it show. <b>At 0 there is no halo and the curtains are at their brightest; the pale face stays.</b>", "fls": "With Solid Metal Liquid: how strongly the music pushes the water up and swells the glow. Bass counts most. At 0 the water rises by itself and the glow stays even.", "chrt": "With Chronograph: how long the earlier poses and streaks stay before they fade. Low keeps only the last moment; high keeps several seconds of movement, until the next cut.", "chrl": "With Chronograph: Marey's geometric photographs. The people go dark and white lines run down their limbs, with dots at the joints; every pose stays on the plate, so a movement becomes a fan of lines. In between, the figures and the lines mix.", "chrs": "With Chronograph: solarised, as Man Ray and Lee Miller did it. The brightest tones turn back to silver-grey and a thin dark line forms wherever light meets dark, so every pose is outlined, like an engraving.", "rayt": "With Rayograph: how much of the face shows through the printed shape. At 0 it is smooth and solid; in the middle hair and bare skin show faintly, as before; at full the face is mapped out in greys, like an X-ray.", "ray": "A photogram, as Man Ray and Moholy-Nagy made them: the subject is laid on the photographic paper and lit from above, so it prints as a glowing cream shape on warm black. The nearest parts touch the paper and print sharp; the further away, the softer the edge. <b>Toned from a real 1920s photogram. Uses the depth model from Depth of field: the first time it downloads (about 30 to 50 MB), then works offline, on your device.</b> Until the depth is ready, the picture's brightness stands in.", "memdj": "With Daguerre: now and then the picture slips back a few seconds for a moment, paler, while the sound carries on. Higher happens more often.", "plate": "A wet-plate tintype: the plate only sees blue light, so reds go dark and blues go pale, with brown shadows and highlights that stay a dull warm grey. <b>Tones taken from real plates.</b>", "dexp": "A second exposure on the same plate: a moment from a few seconds earlier in the clip shows through the darks (on a photo, a closer view of it). <b>Raise it for a stronger ghost.</b>", "pdmg": "The surface of a hand-poured plate: uneven blotches, dust and pale specks, fine scratches.", "lexp": "Long exposure: anything that moves smears and doubles, as when a plate takes seconds to expose. Still parts stay sharp. <b>Near full, moving things fade out altogether.</b>", "bright": "Overall brightness of the picture. <b>Raise it first on a dark clip.</b>", "sat": "How strong the colours are. <b>Lift it a little on dark or faded footage.</b>", "sepia": "Tints the picture brown like an old photograph.", "soft": "Blurs fine detail, as an old lens or a low-resolution source would.", "noise": "Fine moving snow over the picture, from a weak signal.", "vignette": "Darkens the corners and edges.", "scan": "How dark the gaps between the TV's lines are. <b>0 hides the lines.</b>", "lines": "How many lines make up the picture. Fewer lines look coarser and older.", "beam": "How thick each line is drawn.", "beamBloom": "Bright parts of a line swell thicker and dark parts thin out, as on a real tube.", "hsoft": "Softens each line along its length.", "nbeam": "Gives each line a rounded, glowing profile instead of a flat stripe.", "interlace": "Draws odd and even lines on alternate frames, so moving edges comb.", "twitter": "Fine horizontal detail flickers between lines, as on interlaced TV.", "crawl": "The lines slowly creep up the screen.", "pitch": "Size of the red, green and blue dots or stripes, in pixels on a 1080p screen.", "gap": "How much black sits between the coloured dots or stripes.", "dotGlow": "How much each coloured dot glows into its neighbours.", "mask": "How visible the fine dot or stripe pattern is.", "mbloom": "Bright areas glow over the pattern, so it fades where the picture is brightest.", "curve": "Bulges the picture like a curved glass tube.", "cyl": "Curves the screen side to side only, like a Trinitron.", "tilt": "Turns the picture slightly, as on a set that's out of adjustment.", "corner": "Rounds the corners of the picture.", "overscan": "Crops the edges, as TVs hid the edges of the picture behind the bezel.", "edgefocus": "Blurs the picture towards the edges, where an old tube loses focus.", "rbloom": "Bright scenes make the whole picture swell slightly larger.", "purity": "Faint patches of wrong colour, from a magnetised tube.", "frame": "Shows the edge of the screen as seen by a camcorder filming it.", "bloom": "Bright areas glow softly into their surroundings.", "halation": "A wide, faint glow round bright areas, from light scattering in the glass.", "afterglow": "Bright things leave a short fading trail as they move.", "tube": "Deepens the shadows and brightens the highlights. <b>Lower it if the shadows go black.</b>", "abl": "Bright scenes are dimmed overall, as a tube limits its own power. <b>Lower it if the shadows go black.</b>", "cool": "Makes white slightly blue, like older sets.", "aberr": "Coloured edges where red, green and blue don't line up, towards the sides.", "split": "Shifts red and blue sideways across the whole picture.", "echo": "A faint copy of every edge just to the right, from a reflection in the cable.", "sharpen": "A bright and dark outline along edges, from an over-sharpened signal.", "chroma": "Colour spreads sideways past the edges of things.", "smear": "Detail smears along each line, as on a soft analogue signal.", "converge": "The three colours don't quite land in the same place, so edges look doubled.", "ghost": "Moving things leave a faint trail.", "dotcrawl": "Crawling dots along colour edges and rainbows on fine detail, from composite video.", "pal": "Averages each line's colour with the one above, as PAL sets did.", "tracking": "The bottom few lines skew, and a band of torn, snowy picture drifts up and down.", "dropout": "Short white streaks where the tape's coating is missing.", "jitter": "Each line wobbles slightly sideways.", "roll": "A slightly brighter band drifts down the picture, shifting it sideways a little.", "flicker": "The brightness flickers.", "shutter": "A brighter band rolls through, as when a camera films a TV out of sync.", "tvbeat": "A camera filming a TV: the screen flickers brighter and darker every other frame, in bands whose edges roll slowly up the picture. <b>Measured from the TV scenes of Skinamarink.</b>", "camnz": "A camera filming in the dark: coarse, coloured noise that is strongest in the shadows, and blacks lifted slightly towards plum.", "bend": "Bursts of slipping blocks, shifting colour and rainbow bands, like circuit-bent video.", "vchroma": "Blotchy moving colour noise, worst in flat areas, as on VHS.", "vcol": "Colour sits slightly to the right of the detail and looks painted on loosely.", "vstreak": "Short horizontal streaks of noise.", "gen": "A copy of a copy: softer, faded colour, lifted blacks and more noise.", "flag": "The top of the picture bends sideways, as on a worn VHS.", "wob": "The whole picture sways gently from side to side, from an unsteady tape.", "clog": "Now and then the picture breaks into snow for a moment, then recovers.", "dline": "Thin bright lines where the tape is creased or flaked, a few frames at a time.", "tstart": "The start of the clip is crowded with dropouts and settles down after a few seconds, like a much-played tape.", "tloss": "Now and then the picture rolls, breaks up, loses colour and recovers, like a VCR losing tracking.", "haze": "A haze over everything in the colour of what's on screen. <b>Lower it for deeper, cleaner blacks.</b>", "tone": "Shadows lean teal and highlights amber. <b>Lower it if the picture looks cyan.</b>", "clip": "Bright areas burn out to flat colour.", "hotspot": "The middle of the picture is brighter than the edges, as on a cinema screen.", "expo": "Slowly brightens and darkens after cuts, like a camcorder adjusting. <b>Turn it down on dark clips.</b>", "drift": "Handheld sway and small shakes, with the focus sometimes hunting.", "keystone": "The picture is slightly skewed, as if filmed from off to one side.", "judder": "Movement stutters, as when 24 fps film is recorded at 25 or 30 fps.", "comp": "Flat dark areas break into blocks and bands, as in a small file.", "grain": "Film grain that changes every frame, strongest in the midtones.", "gsize": "From fine 35mm grain to clumpy Super 8.", "stock": "A drained film palette: steel blues, olive greens, cool shadows, cream highlights.", "rich": "The overly rich Kodak look: greens go olive-gold, blue skies a deeper, softer teal, every other colour richer, with deep blacks and creamy highlights that stop short of white. Skin of every shade keeps its natural colour. <b>Matched to a graded fashion short filmed in a park.</b>", "prt": "Prints the picture on Kodak 2383, the print film most cinema films were shown on, as if it had been shot on Kodak Vision3 250D negative: denser middle tones, inked blacks, gold skin, olive greens, pale cyan skies, highlights that roll off instead of clipping. The grain sits in the film, under the print. <b>Simulated from Kodak's published data by spektrafilm.</b>", "prte": "With Print (2383): how the picture is exposed onto the film. 50 is the designed density; lower prints darker and richer, higher lighter and more open.", "reds": "Lets strong reds through the film colour.", "rolloff": "Highlights fade softly to white instead of clipping.", "fcon": "Contrast of the film.", "fhal": "A red-orange glow round bright areas, from light bouncing inside the film.", "weave": "The picture drifts slightly in the projector gate.", "dens": "The brightness flickers slightly from frame to frame.", "mono": "Black and white, with film's own balance of tones.", "rev": "A harsher black-and-white curve, like reversal film.", "bwfilt": "Darkens blue skies, like a yellow, orange or red filter on the lens.", "sTape": "Tape hiss and the hum of the machine.", "sRoom": "The echo of a cinema around the sound.", "sFilm": "The whirr and clatter of a projector.", "sTube": "The high whine and low hum of a TV tube."};
   let helpOpen = null;   // the one open explanation, if any
   // keep Sound last in the tab strip
   groups.push(groups.splice(groups.findIndex(g => g[0] === 'Lens'), 1)[0]);
@@ -1270,21 +1366,14 @@ TCL.add('open', 'page opened');
     updateBadge(); clearPreset();
   });
 
-  // preset tile: a magnified swatch drawn once per preset (see Preset thumbnails below)
-  const thumbs = {}; let thumbKey = null, thumbReady = false;
-  function setThumb(key, settings){
-    thumbKey = key;
-    if (!thumbs[key] && settings && thumbReady) { try { thumbs[key] = makeThumb(settings); } catch (e) {} }
-    const im = $('chThumb');
-    if (thumbs[key]) im.src = thumbs[key]; else im.removeAttribute('src');
-  }
+  let thumbReady = false;   // small pictures of a look, for Curate (see Preset thumbnails below)
   const pBox = $('presets'), pNames = Object.keys(presets);
   // presets come in three groups; the arrows, swipe and dots step through the chosen group, and Off is 00 in each
   const GROUPS = {
     CRT: ['CRT Lines', 'CRT TV', 'Ghost', 'Trinitron', 'Old TV', 'Console TV', 'Shadow Mask', 'Slot Mask', 'Bent'],
     Cam: ['Cam Rip', 'Telesync', 'DV', 'VHS', 'VHS Archive', 'Filmed TV'],
-    Film: ['Film', 'Art Film', 'Bourgeois', 'Tintype', 'Bayard', 'Memory', 'Rayograph', 'Caravaggio', 'Chronophotography', 'Solid Metal Liquid'],
-    Lossy: ['3G', 'Datamosh', 'Kasuritron'],
+    Film: ['Film', 'Art Film', 'Bourgeois', 'Tintype', 'Bayard', 'Daguerre', 'Rayograph', 'Caravaggio', 'Chronograph'],
+    Lossy: ['3G', 'Datamosh', 'Kasuritron', 'Solid Metal Liquid'],
   };
   let grp = 'CRT';
   try { const g = localStorage.getItem('crtGroup'); if (GROUPS[g]) grp = g; } catch (e) {}
@@ -1298,7 +1387,7 @@ TCL.add('open', 'page opened');
       pBox.appendChild(d);
     });
   }
-  function violetBtn(){ document.querySelectorAll('.vik').forEach(b => { b.hidden = grp !== 'Film' || !(P.flo > 0); b.classList.toggle('on', P.flv > 0.5); b.parentElement.classList.toggle('six', !b.hidden); }); }
+  function violetBtn(){ document.querySelectorAll('.vik').forEach(b => { b.hidden = !(P.flo > 0); b.classList.toggle('on', P.flv > 0.5); b.parentElement.classList.toggle('six', !b.hidden); }); }
   function buildGroups(){
     // the same CRT / Cam / Film buttons sit above the presets and under Adjust, always in step
     ['pgroups', 'pgroups2'].forEach((id, bi) => {
@@ -1326,11 +1415,40 @@ TCL.add('open', 'page opened');
     if (apply) { Object.assign(P, BASE, withLens(presets[L[chan]])); syncUI(); clearPreset(); }
     showChan(String(chan).padStart(2, '0'), L[chan].toUpperCase(), false);
     [...pBox.children].forEach((d, j) => d.classList.toggle('on', j === chan));
-    setThumb('p:' + L[chan]);
     baseP = Object.assign({}, P);
   }
   buildGroups(); buildDots(); showTabsFor(grp);
-  function showChan(n, name, dim){ segSet($('chNum'), n, '7', 24); segSet($('chName'), name, '14', 14); $('chan').classList.toggle('dim', !!dim); }
+  // ---------- The presets window: a fluorescent display ----------
+  // Unlit bars, mesh and wires are always there; what is lit has a nearly white core and a green glow. Eighteen letters fit;
+  // a longer name runs through once. A name in letters it can't make (Bengali, say) is written in ordinary ones
+  const CHW = {num: '00', name: '', dim: false, at: 0};
+  function showChan(n, name, dim){
+    if (name !== CHW.name) CHW.at = performance.now();
+    CHW.num = n; CHW.name = name; CHW.dim = !!dim; $('chan').classList.toggle('dim', !!dim); $('chDisp').setAttribute('aria-label', n + ' ' + name); if (CHW.wake) CHW.wake();
+  }
+  (() => {
+    const box = $('chDisp'), T = new Tube($('chTube')), txt = $('chName'); let W = 0, cells = 0, warm = 0, raf = 0;
+    const lay = () => {
+      const w = box.clientWidth; if (w < 120) return; const c = 18; if (Math.abs(w - W) < .5 && c === cells) return;
+      const H = 61, x0 = 71, x1 = w - 11, adv = (x1 - x0) / c, h = Math.min(18, adv * 1.36); W = w; cells = c;
+      T.lay({W: w, H, items: [
+        ...tubeDigits('d', 2, 13, 13.5, 34, 24, GRID7, 6), ...tubeDigits('d', 2, 13, 13.5, 34, 24, [...GRID14.slice(6), 'nd'], 6, true),
+        ...tubeDigits('n', c, x0, 30.5 - h / 2, h, adv, [...GRID14, 'nd'], 5),
+      ], groups: [[5, 5, 63, H - 5], [65, 5, w - 5, H - 5]], wires: [14, 25, 36, 47]}, w); if (!warm) warm = performance.now();
+    };
+    const lit = (o, tag, t, map, v) => [...t].forEach((ch, q) => { if (map[ch]) map[ch].split(' ').forEach(k => { o[tag + q + k] = v; }); });
+    const tick = () => {
+      raf = 0; const boot = $('boot'); if (boot && !boot.hidden && !boot.classList.contains('out')) { warm = 0; W = 0; raf = requestAnimationFrame(tick); return; }
+      lay(); if (!T.L) return; const now = performance.now(), nm = CHW.name.toUpperCase().replace(/[‘’]/g, "'"), ok = segOK(nm, '14'), over = nm.length - cells, o = {};
+      const run = ok && over > 0 && !CALM ? Math.floor((now - CHW.at - 1400) / 220) : 0, w = tubeWarm((now - warm) / 1000);
+      lit(o, 'd', CHW.num, /^[\d-]+$/.test(CHW.num) ? D7 : NAMES, CHW.dim ? .5 : 1); if (ok) lit(o, 'n', nm.slice(run > 0 && run <= over + 5 ? Math.min(over, run) : 0).slice(0, cells), NAMES, CHW.dim ? .45 : 1);
+      txt.hidden = ok; if (!ok) txt.textContent = CHW.name;
+      if (w && w.dark) for (const k in o) delete o[k]; else if (w && w.half) { for (const k in o) delete o[k]; T.L.items.forEach((i, q) => { o[i.key] = tubeFlick(w, q, now / 1000); }); }
+      if (T.draw(o, w ? w.heat : 0, CALM) || w || (over > 0 && run <= over + 5 && !CALM)) raf = requestAnimationFrame(tick);
+    };
+    CHW.wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    new ResizeObserver(CHW.wake).observe(box); CHW.wake();
+  })();
   // collapsible sections (open/closed remembered on this device)
   document.querySelectorAll('.panel section > .sh').forEach((h, i) => {
     const sec = h.parentElement, key = 'crtSec' + i;
@@ -1382,7 +1500,7 @@ TCL.add('open', 'page opened');
       const g = Object.keys(GROUPS).find(g => GROUPS[g].some(same));
       if (g) { setGroup(g); L = gList(); hit = L.findIndex(same); }
     }
-    if (hit >= 0) { chan = hit; const bwn = bwOnly && !(presets[L[hit]].mono > 0.5); showChan(String(hit).padStart(2, '0'), L[hit].toUpperCase() + (bwn ? ' B&W' : ''), false); pBox.children[hit].classList.add('on'); setThumb('p:' + L[hit]); }
+    if (hit >= 0) { chan = hit; const bwn = bwOnly && !(presets[L[hit]].mono > 0.5); showChan(String(hit).padStart(2, '0'), L[hit].toUpperCase() + (bwn ? ' B&W' : ''), false); pBox.children[hit].classList.add('on'); }
     else showChan('--', 'CUSTOM', true);
     document.querySelectorAll('.bwk').forEach(b => b.classList.toggle('on', P.mono > 0.5)); violetBtn();
     commitSoon();
@@ -1429,10 +1547,10 @@ TCL.add('open', 'page opened');
     names.forEach(name => {
       const d = document.createElement('div'); d.className = 'mp';
       const b = document.createElement('button'); b.className = 'n'; b.textContent = name; b.title = name;
-      b.onclick = () => { Object.assign(P, BASE, withLens(clean(mine[name]))); syncUI(); clearPreset(); b.classList.add('active'); showChan('MY', name.toUpperCase(), false); setThumb('m:' + name, Object.assign({}, BASE, clean(mine[name]))); baseP = Object.assign({}, P); $('pName').value = name; note(''); };
+      b.onclick = () => { Object.assign(P, BASE, withLens(clean(mine[name]))); syncUI(); clearPreset(); b.classList.add('active'); showChan('MY', name.toUpperCase(), false); baseP = Object.assign({}, P); $('pName').value = name; note(''); };
       const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Delete ' + name;
       x.onclick = () => {
-        if (x.dataset.arm) { delete mine[name]; delete thumbs['m:' + name]; persist(); renderMine(); note(`Deleted “${name}”.`); return; }
+        if (x.dataset.arm) { delete mine[name]; persist(); renderMine(); note(`Deleted “${name}”.`); return; }
         x.dataset.arm = '1'; x.textContent = 'Delete?';
         setTimeout(() => { if (x.isConnected) { delete x.dataset.arm; x.textContent = '×'; } }, 2500);
       };
@@ -1472,7 +1590,7 @@ TCL.add('open', 'page opened');
     if (r === false) { note('That code didn’t work: check it was copied whole.'); return true; }
     let name = r.name, i = 2;
     while (name in mine) name = (r.name.slice(0, 36) + ' ' + i++);
-    mine[name] = Object.assign({}, BASE, r.st); delete thumbs['m:' + name]; persist(); renderMine();
+    mine[name] = Object.assign({}, BASE, r.st); persist(); renderMine();
     $('pName').value = '';
     const b = [...document.querySelectorAll('#myPresets .mp .n')].find(x => x.textContent === name);
     if (b) b.click();
@@ -1499,7 +1617,7 @@ TCL.add('open', 'page opened');
     const name = $('pName').value.trim().slice(0, 40);
     if (!name) { note('Type a name first.'); $('pName').focus(); return; }
     const existed = name in mine;
-    mine[name] = snapshotSettings(); delete thumbs['m:' + name]; persist(); renderMine();
+    mine[name] = snapshotSettings(); persist(); renderMine();
     note(existed ? `Updated “${name}”.` : `Saved “${name}”.`);
   };
   $('pName').addEventListener('keydown', e => { if (e.key === 'Enter') $('pSave').click(); });
@@ -1547,7 +1665,7 @@ TCL.add('open', 'page opened');
   uniform vec2 gk;      // film grain on its way into an export: strength of the light grain, of the colour grain
   uniform float lite; // performance mode: cheaper versions of the heaviest effects
   uniform float grain, gsize, stock, rich, reds, rolloff, fcon, fhal, weave, dens, mono, rev, bwfilt;
-  uniform float memOn, memA, memE, memDJ, memT, memFlip, memFade; uniform sampler2D memTex, memD; // Memory: on, age of the shot, voice, deja vu, clip time; the moment kept for deja vu (or the old plate while it fades); the plate's state
+  uniform float memC, memOn, memA, memE, memDJ, memT, memFlip, memFade; uniform sampler2D memTex, memD; // Memory: on, age of the shot, voice, deja vu, clip time; the moment kept for deja vu (or the old plate while it fades); the plate's state
   vec2 gMemG = vec2(0.0); float gMemB = 0.0; // Memory: the slope of the plate's relief here, and how decayed it is nearby
   uniform float pdmg; // plate damage
   vec3 rgb2hsv(vec3 c){ vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); float e = 1.0e-10; return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x); }
@@ -2387,7 +2505,7 @@ TCL.add('open', 'page opened');
     // Memory: the picture as a daguerreotype, forgotten into the real plate's decay (state worked out per frame in fsDag)
     if (memOn > 0.5) {
       float ks = res.y / 640.0; // sizes were set on a 640-high picture
-      vec3 wB = vec3(0.08, 0.27, 0.65); // the plate sees mostly blue
+      vec3 wB = mix(vec3(0.08, 0.27, 0.65), vec3(0.24, 0.48, 0.28), memC); // the plate sees mostly blue; in colour it sees evenly, so skin stays pale
       vec2 mt = vec2(t.x, mix(t.y, 1.0 - t.y, memFlip));
       vec3 oldc = memDJ > 0.0 ? texture2D(memTex, mt).rgb : col;
       float L = dot(mix(col, oldc, memDJ), wB);
@@ -2396,7 +2514,7 @@ TCL.add('open', 'page opened');
       float pw = pow(clamp((rr - 0.25) / 0.4, 0.0, 1.0), 1.5);
       if (pw > 0.0) L = mix(L, dot(mix(blur(t, 2.0 * ks), oldc, memDJ), wB), pw * 0.8);
       // silver tones: deep darks, whites up to about 0.77, a soft bloom round the lights
-      float img = 0.03 + 0.74 * pow(clamp((L - 0.03) / 0.9, 0.0, 1.0), 1.1);
+      float img = 0.03 + (0.74 + 0.13 * memC) * pow(clamp((L - 0.03) / 0.9, 0.0, 1.0), 1.1 - 0.22 * memC);
       img += clamp(0.03 + 0.74 * dot(blur(t, 5.0 * ks), wB) - 0.6, 0.0, 1.0) * 0.35;
       vec4 st = MD(tm0);
       float hi = st.b - 0.5, face = clamp(1.4 * exp(-(pow((tm0.x - 0.5) * res.x / res.y / 0.19, 2.0) + pow((tm0.y - 0.28) / 0.25, 2.0))), 0.0, 1.0);
@@ -2415,6 +2533,37 @@ TCL.add('open', 'page opened');
       float sh = clamp(dot(gMemG, ld) * 160.0, 0.0, 1.0);
       o += sh * sh * (0.08 + 0.25 * gMemB);
       o = mix(o, o * 0.88 + 0.04, memDJ);
+      if (memC > 0.0) {
+        // the clip's own colours, in the metal: a loose tint of what the silver reflects, not paint on top of it
+        vec3 cl = mix(mix(col, oldc, memDJ), blur(t, 4.0 * ks), 0.55);
+        const vec3 wY = vec3(0.30, 0.59, 0.11);
+        vec3 F = (cl + 0.035) / (dot(cl, wY) + 0.035); F = clamp(mix(vec3(1.0), F, 0.66 * memC), 0.3, 1.9); F /= dot(F, wY);
+        F = mix(F, vec3(1.0), 0.85 * m);
+        // skin, in shade too: warm, whatever its shade. It keeps less of the plate's texture, relief and satin
+        float sk = max(face * 0.8, smoothstep(0.18, 0.42, (cl.r - cl.b) / (cl.r + 0.06)) * smoothstep(-0.02, 0.04, cl.r - cl.g) * smoothstep(0.05, 0.16, cl.r));
+        o -= memC * 0.75 * sk * (1.0 - m) * (o - img);
+        // pale: polished plate has no real black, its darks are pewter
+        float p = mix(o, 0.075 + 0.90 * pow(clamp(o, 0.0, 1.0), 0.70), memC);
+        // shape: the picture lies on the plate like a low relief, lit along the same light as the dents
+        vec2 le = ld * vec2(res.y / res.x, 1.0) * 3.0 / 640.0;
+        float em = dot(blur(clamp(t - le, 0.004, 0.996), 2.3 * ks) - blur(clamp(t + le, 0.004, 0.996), 2.3 * ks), wB);
+        p += memC * clamp(em * 2.1, -0.15, 0.20) * (1.0 - 0.72 * sk) * (1.0 - m) * smoothstep(0.02, 0.22, p);
+        p += memC * 0.20 * sk * p * (1.0 - p);
+        // satin: the tones roll over gently as the light slides across the plate, less on the face
+        float ro = 6.2832 * (1.5 * p + 0.34 * t.x + 0.20 * t.y - memT * 0.05) + dot(gMemG, vec2(200.0, 130.0)) * (1.0 - sk);
+        p += memC * sin(ro) * 0.060 * (1.0 - 0.85 * sk) * smoothstep(0.12, 0.45, p);
+        float la = pow(0.5 + 0.5 * sin(3.4 * t.x + 1.9 * t.y - memT * 0.32), 4.0);
+        p += memC * 0.17 * la * p * (1.0 - 0.35 * face);
+        p = clamp(p, 0.0, 1.0);
+        // what shines keeps its tint and only the very brightest goes white; the darks stay cool, like polished plate in shade
+        vec3 mt3 = p * mix(F, vec3(1.0), 0.70 * smoothstep(0.82, 1.0, p));
+        mt3 += memC * vec3(-0.012, 0.0, 0.020) * (1.0 - p) * (1.0 - sk);
+        // tarnish: a thin film, blue then rose then gold where it begins
+        float rm = clamp((st.r + 0.35 * hi - 0.38) / 0.30, 0.0, 1.0) * (1.0 - 0.9 * face), th = rm * 3.0;
+        vec3 film = vec3(0.5) + 0.5 * cos(6.2832 * (vec3(0.62, 0.38, 0.10) + th * vec3(0.42, 0.50, 0.62)));
+        mt3 = mix(mt3, mt3 * (0.62 + 0.76 * film), 0.45 * memC * rm * (1.0 - rm) * 4.0);
+        col = clamp(mix(vec3(o), mt3, min(1.0, memC * 4.0)), 0.0, 1.0);
+      } else
       col = vec3(clamp(o, 0.0, 1.0));
     }
     // black and white: film turns colour to grey with its own balance (reds and skin a little lighter, blues darker);
@@ -3798,7 +3947,7 @@ TCL.add('open', 'page opened');
     avg = [mkFB(1, 1), mkFB(1, 1)]; avgS = [mkFB(1, 1), mkFB(1, 1)];
     avgN = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([118, 118, 118, 46])); // neutral mid grey for preset tiles (alpha: its linear light)
     UV = {}; ['src','prev','k'].forEach(n => UV[n] = gl.getUniformLocation(progAvg, n));
-    U = {}; ['tex','texPrev','res','time','orig','osdTex','avgTex','avgSTex','splitX','lite','gk','vt','dlTex','dlOn','tdmg','memOn','memA','memE','memDJ','memT','memTex','memFlip','memFade','memD','memRes','prtLut'].concat(UN).forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    U = {}; ['tex','texPrev','res','time','orig','osdTex','avgTex','avgSTex','splitX','lite','gk','vt','dlTex','dlOn','tdmg','memC','memOn','memA','memE','memDJ','memT','memTex','memFlip','memFade','memD','memRes','prtLut'].concat(UN).forEach(n => U[n] = gl.getUniformLocation(prog, n));
     UA = {}; ['src','prev','ghost','first','chroma','glowK','tvs','pal','comp','accRes','vcol','srcIn','plate','dexp','lexpK','dzoom','dmix','dblA','dblB','paper','ptex','pedge','devf','vtime','vdur','phone','pblur','pbrk','phK','pcut','cutB','mvTex','rawA','rawB','bloomOn','melt','moshX','mvScale','mvGrid','lowTex','vres','vbrt','vwht','vdep','vsmr','vlag'].forEach(n => UA[n] = gl.getUniformLocation(progAcc, n));
     ULo = {src: gl.getUniformLocation(progLow, 'src'), lres: gl.getUniformLocation(progLow, 'lres')};
     UDf = {}; ['src','dep','low','hi','glw','glw2','amtU','foc','asp','ins','bok','sw'].forEach(n => UDf[n] = gl.getUniformLocation(progDof, n));
@@ -4371,10 +4520,20 @@ TCL.add('open', 'page opened');
     for (let y = 0; y < sh; y++) for (let xx = 0; xx < sw; xx++) ds[y * sw + xx] = Math.min(1, Math.abs(lo[y * 4 * w + xx * 4] - ml) / 0.12);
     return {w, h, data: out, ml, sw, sh, ds, tex: null};
   }
+  let dgTry = 0;
   function dgLoad(){
     if (dgReq) return; dgReq = true;
     Promise.all(DG_NAMES.map(n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'plates/' + n + '.jpg'; })))
-      .then(ims => { if (ims.some(im => !im)) { setTimeout(() => { dgReq = false; }, 5000); return; } dgPl = ims.map(dgPrep); accFresh = true; imgDirty = true; });
+      .then(ims => {
+        if (ims.some(im => !im)) {
+          if (++dgTry < 4) setTimeout(() => { dgReq = false; }, 5000);
+          if (dgPl) return;
+          // no plates yet: a clean one, polished silver without tarnish or dents
+          const d = new Uint8Array(8 * 8 * 4); for (let i = 0; i < 64; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 77; d[i * 4 + 3] = 0; }
+          const pl = {w: 8, h: 8, data: d, ml: 0.3, sw: 2, sh: 2, ds: new Float32Array(4), tex: null};
+          dgPl = DG_NAMES.map(() => pl); dgPl.clean = true; accFresh = true; imgDirty = true; return;
+        }
+        dgPl = ims.map(dgPrep); accFresh = true; imgDirty = true; });
   }
   function dgTex(pl){
     if (pl.tex) return pl.tex;
@@ -4442,7 +4601,7 @@ TCL.add('open', 'page opened');
     gl.uniform1i(UD.prv, 2); gl.uniform1i(UD.mv, 3); gl.uniform1i(UD.cur, 4); gl.uniform1i(UD.plA, 5); gl.uniform1i(UD.plB, 6);
     gl.uniform4f(UD.pa, dgPA[0], dgPA[1], dgPA[2], dgPA[3]); gl.uniform4f(UD.pb, dgPB[0], dgPB[1], dgPB[2], dgPB[3]);
     gl.uniform1f(UD.fresh, fresh ? 1 : 0); gl.uniform1f(UD.mvOn, mvOn ? 1 : 0);
-    gl.uniform1f(UD.rate, dt * (1 - 0.6 * voice) * (0.4 + 0.8 * (P.mem || 0)));
+    gl.uniform1f(UD.rate, dgPl.clean ? 0 : dt * (1 - 0.6 * voice) * (0.4 + 0.8 * (P.mem || 0)));
     gl.uniform1f(UD.medA, dgPl[dgA].ml); gl.uniform1f(UD.asp, dgW / dgH); gl.uniform1f(UD.fr, (dgFr = (dgFr + 1) % 9973)); gl.uniform1f(UD.relax, dgFr % 2 === 0 ? 1 : 0);
     gl.uniform2f(UD.sres, dgW, dgH); gl.uniform2f(UD.cres, dgSmW, dgSmH); gl.uniform2f(UD.mgrid, dgGW, dgGH);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -4617,12 +4776,7 @@ TCL.add('open', 'page opened');
       crop: mkView(CROP, swatchTex(SWW * CROP.w / CROP.vw, SWH * CROP.h / CROP.vh)),
       full: mkView(FULL, swatchTex(SWW * 0.72, SWH * 0.66)),
     };
-    // built-in tiles are drawn once; your own presets are drawn when picked
-    Object.keys(thumbs).forEach(k => { if (k.startsWith('m:')) delete thumbs[k]; });
-    try {
-      pNames.forEach(n => { thumbs['p:' + n] = makeThumb(Object.assign({}, Z, presets[n])); });
-      thumbReady = true;
-    } catch (e) {}
+    try { makeThumb(Object.assign({}, Z)); thumbReady = true; } catch (e) {}
   }
   // Depth of field: the AI depth model (Depth Anything V2 Small, Apache 2.0) on ONNX Runtime Web
   // var, not const: the first frames are drawn before this part of the script has run
@@ -4917,7 +5071,6 @@ TCL.add('open', 'page opened');
     return v.cv.toDataURL('image/png');
   }
   initThumbs();
-  setThumb(thumbKey);
 
   // ---------- Test pattern ----------
   const tp = document.createElement('canvas'); tp.width = 640; tp.height = 480;
@@ -5026,7 +5179,7 @@ TCL.add('open', 'page opened');
     TCL.add('gpu', 'graphics context restored');
     try {
       DA.tex = null; DA.have = false; DA.prev = null; PO.tex = null; PO.ltex = null; PO.have = false; PO.lt = 0;
-      initGL(); sizeAcc(canvas.width, canvas.height); initThumbs(); setThumb(thumbKey);
+      initGL(); sizeAcc(canvas.width, canvas.height); initThumbs();
       osdKey = ''; lastSrcTime = -1; lastChroma = -1; imgDirty = true;
       glLost = false;
     } catch (e) { status('The picture could not be restored. Reload the page.'); }
@@ -5640,7 +5793,7 @@ TCL.add('open', 'page opened');
     // for deja vu (a copy, the right way up; with none yet, the current picture, stored flipped, stands in)
     const fd = hasVideo ? Math.max(0, Math.min(1, 1 - (tc - dgCutT) / 2.5)) : 0;
     if (fd > 0) dj = 0;
-    gl.uniform1f(U.memA, age); gl.uniform1f(U.memE, memEnv * (P.memv || 0)); gl.uniform1f(U.memDJ, dj); gl.uniform1f(U.memT, hasVideo ? tc : 0);
+    gl.uniform1f(U.memC, P.memc || 0); gl.uniform1f(U.memA, age); gl.uniform1f(U.memE, memEnv * (P.memv || 0)); gl.uniform1f(U.memDJ, dj); gl.uniform1f(U.memT, hasVideo ? tc : 0);
     gl.uniform1f(U.memFade, fd * fd * (3 - 2 * fd)); gl.uniform2f(U.memRes, dgW, dgH);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, dgS[dgCur].t); gl.uniform1i(U.memD, 6);
     const useStore = memHave && hasVideo;
@@ -6741,7 +6894,6 @@ TCL.add('open', 'page opened');
     Object.assign(P, BASE, withLens(r)); syncUI(); clearPreset(); baseP = Object.assign({}, P);
     const name = String(lk.name || 'Curated').slice(0, 40);
     showChan('AI', name.toUpperCase(), false);
-    setThumb('c:' + name, Object.assign({}, BASE, r));
     const pn = $('pName'); if (!pn.value || pn.dataset.auto) { pn.value = name; pn.dataset.auto = '1'; }
     cNote(String(lk.why || '').slice(0, 220));
     [...$('cOpts').children].forEach((b, j) => b.classList.toggle('on', j === i));
