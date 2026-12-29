@@ -346,10 +346,16 @@ section.collapsed > :not(.sh){display:none !important}
 .vik[hidden] + .bwk{margin-left:auto}
 @media (max-width:395px){.pgroups.six{gap:5px}.pgroups.six .seg{padding-left:8px;padding-right:8px}}
 .resetBtn:disabled{opacity:.35;cursor:default}
-#splitK{order:0}
-#splitK b::before{content:"";width:12px;height:9px;border:1px solid currentColor;border-radius:1px;background:linear-gradient(90deg,currentColor 0 50%,transparent 50%)}
-.splitLine{position:absolute;width:1px;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;z-index:3;transform:translateX(-.5px)}
-.stage.splitting{touch-action:none;cursor:ew-resize}
+#srcK{order:0}
+.dial{position:relative;width:32px;height:32px;margin:-2px auto;flex:none;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;border-radius:50%}
+.dial::after{content:"";position:absolute;inset:-9px -14px}
+.dial svg{position:absolute;inset:0;overflow:visible}.dial circle{fill:none;stroke-width:1;stroke:var(--edge)}
+.dial .go{stroke:var(--osd);stroke-width:1.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 2.5px var(--osd))}
+.dial span{position:absolute;inset:0;display:grid;place-items:center;font:500 10px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--mid)}
+.dial.on span{color:var(--core)}.dial.idle{opacity:.35}.dial:focus-visible{outline:1px solid var(--osd);outline-offset:3px}
+.dial ~ .bwk,.dial ~ .vik{margin-left:0}
+#pgroups.both{gap:5px}#pgroups.both .seg{padding-left:8px;padding-right:8px}
+@media (max-width:395px){#pgroups{gap:5px}#pgroups .seg{padding-left:8px;padding-right:8px}#pgroups.both{gap:4px}#pgroups.both .seg{padding-left:5px;padding-right:5px;letter-spacing:.06em}}
 .trim{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:2px}
 .trim b{font-family:"Share Tech Mono",monospace;font-weight:400;color:var(--osd)}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -488,13 +494,12 @@ section.collapsed .chev::after{display:block}
       <div class="stage" id="stage">
         <canvas id="out" width="960" height="720"></canvas>
         <div class="drop" id="drop"><span>Drop a clip or photo</span></div>
-        <div class="splitLine" id="splitLine" hidden></div>
       </div>
       <div class="transport">
         <button class="key" id="play" disabled><b></b><span id="playLbl">Play</span></button>
         <label class="key load"><b></b><span>Load</span><input type="file" id="file" accept="video/*,image/*" multiple></label>
         <button class="key" id="mute" disabled><b></b><span id="muteLbl">Sound</span></button>
-        <button class="key" id="splitK" aria-label="Before and after"><b></b><span>Split</span></button>
+        <button class="key" id="srcK" aria-pressed="false" aria-label="Show your own clip" disabled><b><svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M.8 6C3.400 2.500 6 .9 9 .9S14.600 2.500 17.200 6C14.600 9.500 12 11.100 9 11.100S3.400 9.500.8 6z"/><circle cx="9" cy="6" r="2.300"/></svg></b><span>Source</span></button>
         <div class="win time" id="time" aria-label="--:-- / --:--"></div>
       </div>
       <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="Position">
@@ -583,6 +588,8 @@ section.collapsed .chev::after{display:block}
   <details id="changelog">
     <summary>Changelog</summary>
     <ul>
+      <li><b>30 Dec 2026 · A dial for the look</b>. The ring between <b>Lossy</b> and <b>B&amp;W</b> says how much of the look there is: 100 is all of it, 0 is your own picture. Touch it and slide up or down; your finger can go well past it. Two taps bring it back to 100. While you hold it, the presets window shows the number. The look keeps its name, exports follow the dial, and your own looks remember it.</li>
+      <li><b>30 Dec 2026 · Source</b>. The key takes the place of <b>Split</b>. Press it and you see and hear your own clip, without the look; press it again and the look is back. It goes off by itself when you change something or export. Holding the picture still shows the other one for as long as you hold it.</li>
       <li><b>30 Dec 2026 · Full is gone</b>. The key that filled the screen with the picture has been taken out.</li>
       <li><b>30 Dec 2026 · Print 2383</b> (Film). <b>Print (2383)</b> now has its own preset, next to Bourgeois: the picture as if shot on cinema negative and printed on 2383, the stock most cinema films were shown on, with light, fine grain and a faint glow round bright lights. No scratches or flicker. <b>Print exposure</b> (Film tab) makes it darker and richer, or lighter.</li>
       <li><b>30 Dec 2026 · A new green, and a new presets window</b>. The green is now as on a real fluorescent display: the lines and lights themselves are nearly white and only their glow is green. The <b>presets window</b> is such a display: a bigger number and name, with the unlit bars, the fine mesh and the wires of the tube behind them. It sits where it was, with the same arrows and dots. The small picture in it is gone, which gives long names their room.</li>
@@ -1176,7 +1183,8 @@ TCL.add('open', 'page opened');
     ]],
   ];
   const defs = groups.flatMap(g => g[1]);
-  const Z = {curve:0,scan:0,lines:240,beam:.45,beamBloom:.5,hsoft:.3,mask:0,aberr:0,bloom:0,vignette:0,noise:0,jitter:0,roll:0,flicker:0,sat:1,bright:1,maskType:2,tint:0,ghost:0,interlace:0,soft:0,sharpen:0,frame:0,sepia:0,crawl:0,halation:0,converge:0,pitch:8,gap:.2,dotGlow:.35,zoom:1,panX:0,panY:0,dof:0,focus:.5,chroma:0,dotcrawl:0,tracking:0,dropout:0,shutter:0,tvbeat:0,camnz:0,bend:0,edgefocus:0,afterglow:0,tube:0,cool:0,corner:0,cyl:0,tilt:0,mbloom:0,nbeam:0,smear:0,split:0,echo:0,twitter:0,pal:0,overscan:0,rbloom:0,purity:0,haze:0,tone:0,clip:0,hotspot:0,expo:0,drift:0,keystone:0,judder:0,comp:0,grain:0,gsize:0,stock:0,rich:0,prt:0,prte:.5,reds:0,rolloff:0,fcon:0,fhal:0,weave:0,dens:0,mono:0,rev:0,bwfilt:0,sTape:0,sRoom:0,sFilm:0,sTube:0,vchroma:0,vcol:0,vstreak:0,gen:0,flag:0,wob:0,clog:0,abl:0,dline:0,tstart:0,tloss:0,plate:0,dexp:0,pdmg:0,lexp:0,paper:0,ptex:0,pedge:0,devf:0,mem:0,memc:0,memv:0,memdj:0,ray:0,rayt:.5,car:0,carh:.3,carl:.15,carv:.45,cars:.6,carf:1,carr:0,chr:0,chrd:0,chrs:0,chrl:0,chrt:.5,flo:0,flh:.6,flm:1,flg:.6,flv:0,fls:.5,bld:0,bls:.6,blb:.5,blf:0,blo:.5,phone:0,pdrop:0,pblur:0,pbrk:0,pexp:0,pcut:0,pmic:0,pbloom:0,pmosh:0,pmelt:0,vres:0,vbrt:0,vsmr:0,vcut:0,vlag:0,vwht:0,vdep:0,tdof:0,tfoc:0,tpull:0,tbok:0,tswl:0};
+  const LEV_BEND = new Set(['curve', 'corner', 'overscan', 'rbloom', 'tilt', 'keystone', 'drift', 'weave']);
+  const Z = {lev:1,curve:0,scan:0,lines:240,beam:.45,beamBloom:.5,hsoft:.3,mask:0,aberr:0,bloom:0,vignette:0,noise:0,jitter:0,roll:0,flicker:0,sat:1,bright:1,maskType:2,tint:0,ghost:0,interlace:0,soft:0,sharpen:0,frame:0,sepia:0,crawl:0,halation:0,converge:0,pitch:8,gap:.2,dotGlow:.35,zoom:1,panX:0,panY:0,dof:0,focus:.5,chroma:0,dotcrawl:0,tracking:0,dropout:0,shutter:0,tvbeat:0,camnz:0,bend:0,edgefocus:0,afterglow:0,tube:0,cool:0,corner:0,cyl:0,tilt:0,mbloom:0,nbeam:0,smear:0,split:0,echo:0,twitter:0,pal:0,overscan:0,rbloom:0,purity:0,haze:0,tone:0,clip:0,hotspot:0,expo:0,drift:0,keystone:0,judder:0,comp:0,grain:0,gsize:0,stock:0,rich:0,prt:0,prte:.5,reds:0,rolloff:0,fcon:0,fhal:0,weave:0,dens:0,mono:0,rev:0,bwfilt:0,sTape:0,sRoom:0,sFilm:0,sTube:0,vchroma:0,vcol:0,vstreak:0,gen:0,flag:0,wob:0,clog:0,abl:0,dline:0,tstart:0,tloss:0,plate:0,dexp:0,pdmg:0,lexp:0,paper:0,ptex:0,pedge:0,devf:0,mem:0,memc:0,memv:0,memdj:0,ray:0,rayt:.5,car:0,carh:.3,carl:.15,carv:.45,cars:.6,carf:1,carr:0,chr:0,chrd:0,chrs:0,chrl:0,chrt:.5,flo:0,flh:.6,flm:1,flg:.6,flv:0,fls:.5,bld:0,bls:.6,blb:.5,blf:0,blo:.5,phone:0,pdrop:0,pblur:0,pbrk:0,pexp:0,pcut:0,pmic:0,pbloom:0,pmosh:0,pmelt:0,vres:0,vbrt:0,vsmr:0,vcut:0,vlag:0,vwht:0,vdep:0,tdof:0,tfoc:0,tpull:0,tbok:0,tswl:0};
   const BASE = Z;
   const presets = {
     'Off':       {}, // every effect neutral: the plain picture
@@ -1246,8 +1254,8 @@ TCL.add('open', 'page opened');
   // which preset group each Adjust tab belongs to ('*' = shown in every group)
   const TABGRP = {'Picture':'*','Lines':'CRT','Phosphors':'CRT','Screen':'CRT','Glow':'CRT','Signal':'Cam','Tape':'Cam','Cinema':'Cam','Film':'Film','Motion & B&W':'Film','Lossy':'Lossy','Lens':'*','Sound':'*'};
   // Lens settings are kept when a preset, a look or Randomise is chosen (Reset turns them off)
-  const LENS = ['tdof', 'tfoc', 'tpull', 'tbok', 'tswl'];
-  const withLens = o => { const l = {}; LENS.forEach(k => l[k] = P[k] || 0); return Object.assign({}, o, l); };
+  const LENS = ['tdof', 'tfoc', 'tpull', 'tbok', 'tswl', 'lev'];   // and the dial
+  const withLens = o => { const l = {}; LENS.forEach(k => l[k] = P[k] || 0); if (l.lev < .08) l.lev = 1; return Object.assign({}, o, l); };   // a new look with the dial all the way down would seem to do nothing
   const shortLbl = {'Cool shadows, warm highlights':'Split tone','Triad size (px at 1080p)':'Triad size','Fine pattern strength':'Stripe/dot strength','Bright lines swell':'Bright swell'};
   const INC = {lines: 10, pitch: 0.5};
   function fmtV(k, v){ return k === 'lines' ? String(Math.round(v)) : k === 'pitch' ? (+v).toFixed(1) : (+v).toFixed(2); }
@@ -1383,7 +1391,31 @@ TCL.add('open', 'page opened');
       pBox.appendChild(d);
     });
   }
-  function violetBtn(){ document.querySelectorAll('.vik').forEach(b => { b.hidden = !(P.flo > 0); b.classList.toggle('on', P.flv > 0.5); b.parentElement.classList.toggle('six', !b.hidden); }); }
+  // ---------- The dial: how much of the look ----------
+  // Touch it and slide up (or right) for more, down (or left) for less; the finger may travel far past it. Two taps: all of it. While it is held the presets window says LOOK and the number
+  const DIAL = {el: document.createElement('div'), t: -9e9, held: false, on: () => DIAL.held || performance.now() - DIAL.t < 900};
+  function dialShow(){
+    const v = P.lev == null ? 1 : P.lev, n = Math.round(v * 100), e = DIAL.el; e.querySelector('.go').style.strokeDashoffset = String(100 * (1 - v)); e.querySelector('.go').style.visibility = v < .004 ? 'hidden' : '';
+    e.querySelector('span').textContent = n; e.setAttribute('aria-valuenow', n); try { e.classList.toggle('idle', CHW.num === '00'); if (DIAL.on() && CHW.wake) CHW.wake(); } catch (_) {}   // the window is made a little later than the row
+  }
+  function dialSet(v){
+    v = Math.min(1, Math.max(0, v)); const end = v > .978 ? 1 : v < .012 ? 0 : null; if (end !== null) { v = end; if (DIAL.end !== end) try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} } DIAL.end = end;
+    srcSet(false); DIAL.t = performance.now(); P.lev = v; dialShow(); if (!DIAL.held) commitSoon();   // one slide is one step for Undo
+  }
+  (() => {
+    const e = DIAL.el; e.className = 'dial'; e.id = 'dial'; e.tabIndex = 0; e.setAttribute('role', 'slider'); e.setAttribute('aria-label', 'How much of the look'); e.setAttribute('aria-valuemin', 0); e.setAttribute('aria-valuemax', 100);
+    e.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.250"/><circle class="go" cx="16" cy="16" r="15.250" pathLength="100" stroke-dasharray="100 100"/></svg><span></span>';
+    let g = null, tap = 0;
+    e.addEventListener('pointerdown', ev => {
+      if (recording || exporting) return; ev.preventDefault(); try { e.setPointerCapture(ev.pointerId); } catch (_) {}
+      const now = performance.now(); if (now - tap < 360) { tap = 0; dialSet(1); return; } tap = now;
+      g = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, v: P.lev}; DIAL.held = true; DIAL.t = now; DIAL.end = P.lev > .978 ? 1 : P.lev < .012 ? 0 : null; e.classList.add('on'); dialShow();
+    });
+    e.addEventListener('pointermove', ev => { if (!g || ev.pointerId !== g.id) return; const d = (ev.clientX - g.x) + (g.y - ev.clientY); if (Math.abs(d) < 3 && !g.go) return; if (!g.go) { g.go = 1; tap = 0; } dialSet(g.v + d / 170); });
+    ['pointerup', 'pointercancel'].forEach(k => e.addEventListener(k, () => { if (g && g.go) commitSoon(); g = null; DIAL.held = false; DIAL.t = performance.now(); e.classList.remove('on'); setTimeout(() => { if (CHW.wake) CHW.wake(); }, 920); }));
+    e.addEventListener('keydown', ev => { const n = {ArrowLeft: -.01, ArrowDown: -.01, ArrowRight: .01, ArrowUp: .01, PageUp: .1, PageDown: -.1}[ev.key]; if (n) { ev.preventDefault(); dialSet(P.lev + n); setTimeout(() => { if (CHW.wake) CHW.wake(); }, 920); } });
+  })();
+  function violetBtn(){ document.querySelectorAll('.vik').forEach(b => { b.hidden = !(P.flo > 0); b.classList.toggle('on', P.flv > 0.5); b.parentElement.classList.toggle('six', !b.hidden); const w = b.parentElement.querySelector('.dial ~ .bwk'); if (w) { w.hidden = !b.hidden && grp !== 'Film'; b.parentElement.classList.toggle('both', !b.hidden && grp === 'Film'); } }); dialShow(); }
   function buildGroups(){
     // the same CRT / Cam / Film buttons sit above the presets and under Adjust, always in step
     ['pgroups', 'pgroups2'].forEach((id, bi) => {
@@ -1395,12 +1427,12 @@ TCL.add('open', 'page opened');
       });
       // black and white switch for the film looks
       const bw = document.createElement('button'); bw.className = 'seg bwk' + (P.mono > 0.5 ? ' on' : ''); if (!bi) bw.id = 'bwK'; bw.textContent = 'B&W';
-      bw.hidden = grp !== 'Film';
+      if (bi) bw.hidden = grp !== 'Film'; else bw.style.visibility = grp === 'Film' ? '' : 'hidden';   // its place is kept, so the dial never moves
       bw.onclick = () => setP('mono', P.mono > 0.5 ? 0 : 1);
       box.appendChild(bw);
       // Solid Metal Liquid's other colours, there while the look is on
       const vb = document.createElement('button'); vb.className = 'seg vik'; vb.textContent = 'Violet'; vb.onclick = () => setP('flv', P.flv > 0.5 ? 0 : 1);
-      box.insertBefore(vb, bw);
+      box.insertBefore(vb, bw); if (!bi) { box.insertBefore(DIAL.el, vb); }
     });
     violetBtn();
   }
@@ -1420,7 +1452,7 @@ TCL.add('open', 'page opened');
   const CHW = {num: '00', name: '', dim: false, at: 0};
   function showChan(n, name, dim){
     if (name !== CHW.name) CHW.at = performance.now();
-    CHW.num = n; CHW.name = name; CHW.dim = !!dim; $('chan').classList.toggle('dim', !!dim); $('chDisp').setAttribute('aria-label', n + ' ' + name); if (CHW.wake) CHW.wake();
+    CHW.num = n; CHW.name = name; CHW.dim = !!dim; $('chan').classList.toggle('dim', !!dim); $('chDisp').setAttribute('aria-label', n + ' ' + name); if (CHW.wake) CHW.wake(); dialShow();
   }
   (() => {
     const box = $('chDisp'), T = new Tube($('chTube')), txt = $('chName'); let W = 0, cells = 0, warm = 0, raf = 0;
@@ -1435,9 +1467,9 @@ TCL.add('open', 'page opened');
     const lit = (o, tag, t, map, v) => [...t].forEach((ch, q) => { if (map[ch]) map[ch].split(' ').forEach(k => { o[tag + q + k] = v; }); });
     const tick = () => {
       raf = 0; const boot = $('boot'); if (boot && !boot.hidden && !boot.classList.contains('out')) { warm = 0; W = 0; raf = requestAnimationFrame(tick); return; }
-      lay(); if (!T.L) return; const now = performance.now(), nm = CHW.name.toUpperCase().replace(/[‘’]/g, "'"), ok = segOK(nm, '14'), over = nm.length - cells, o = {};
+      lay(); if (!T.L) return; const now = performance.now(), say = DIAL.on(), nm = say ? 'LOOK ' + Math.round(P.lev * 100) : CHW.name.toUpperCase().replace(/[‘’]/g, "'"), ok = segOK(nm, '14'), over = nm.length - cells, o = {};
       const run = ok && over > 0 && !CALM ? Math.floor((now - CHW.at - 1400) / 220) : 0, w = tubeWarm((now - warm) / 1000);
-      lit(o, 'd', CHW.num, /^[\d-]+$/.test(CHW.num) ? D7 : NAMES, CHW.dim ? .5 : 1); if (ok) lit(o, 'n', nm.slice(run > 0 && run <= over + 5 ? Math.min(over, run) : 0).slice(0, cells), NAMES, CHW.dim ? .45 : 1);
+      lit(o, 'd', CHW.num, /^[\d-]+$/.test(CHW.num) ? D7 : NAMES, CHW.dim ? .5 : 1); if (ok) lit(o, 'n', nm.slice(run > 0 && run <= over + 5 ? Math.min(over, run) : 0).slice(0, cells), NAMES, CHW.dim && !say ? .45 : 1); T.quick = say ? /^[tn]\d/ : null;
       txt.hidden = ok; if (!ok) txt.textContent = CHW.name;
       if (w && w.dark) for (const k in o) delete o[k]; else if (w && w.half) { for (const k in o) delete o[k]; T.L.items.forEach((i, q) => { o[i.key] = tubeFlick(w, q, now / 1000); }); }
       if (T.draw(o, w ? w.heat : 0, CALM) || w || (over > 0 && run <= over + 5 && !CALM)) raf = requestAnimationFrame(tick);
@@ -1455,7 +1487,7 @@ TCL.add('open', 'page opened');
     h.onclick = () => { const v = !sec.classList.contains('collapsed'); set(v); try { localStorage.setItem(key, v ? '1' : '0'); } catch(e) {} };
   });
   // every effect off: back to the plain picture
-  $('resetAll').onclick = () => { LENS.forEach(k => P[k] = 0); setChan(0, true); };
+  $('resetAll').onclick = () => { LENS.forEach(k => P[k] = k === 'lev' ? 1 : 0); setChan(0, true); };
   // a random but watchable look: a pattern, a few effects at moderate strength, brightness compensated
   $('randomise').onclick = () => {
     const R = (a, b) => a + Math.random() * (b - a), maybe = p => Math.random() < p;
@@ -1485,6 +1517,7 @@ TCL.add('open', 'page opened');
   })();
   setChan(0, false);
   function clearPreset(stay){
+    srcSet(false);
     document.querySelectorAll('#myPresets .active, #presets .on').forEach(c => c.classList.remove('active', 'on'));
     // if the settings still match a preset exactly, keep showing it
     // (a film look with only Black and white turned on still counts as that preset, shown with "B&W")
@@ -1543,7 +1576,7 @@ TCL.add('open', 'page opened');
     names.forEach(name => {
       const d = document.createElement('div'); d.className = 'mp';
       const b = document.createElement('button'); b.className = 'n'; b.textContent = name; b.title = name;
-      b.onclick = () => { Object.assign(P, BASE, withLens(clean(mine[name]))); syncUI(); clearPreset(); b.classList.add('active'); showChan('MY', name.toUpperCase(), false); baseP = Object.assign({}, P); $('pName').value = name; note(''); };
+      b.onclick = () => { const q = clean(mine[name]); Object.assign(P, BASE, withLens(q)); P.lev = q.lev == null ? 1 : Math.min(1, Math.max(0, q.lev)); syncUI(); clearPreset(); b.classList.add('active'); showChan('MY', name.toUpperCase(), false); baseP = Object.assign({}, P); $('pName').value = name; note(''); };
       const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Delete ' + name;
       x.onclick = () => {
         if (x.dataset.arm) { delete mine[name]; persist(); renderMine(); note(`Deleted “${name}”.`); return; }
@@ -1915,7 +1948,7 @@ TCL.add('open', 'page opened');
   vec4 MO(vec2 q){ vec4 l = MOL(q); vec4 r = MOR(q + (l.gb - 0.5) * 0.12); return vec4(l.r, r.r, r.g, r.b); }
   void main(){
     // hold-to-compare, or the left of the before/after divider: the plain picture
-    if (orig > 0.5 || uv.x < splitX) { gl_FragColor = vec4(texture2D(tex, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0); return; } // no dropout lines: they are part of the effect
+    if ((orig > 0.5 && orig < 1.5) || uv.x < splitX) { gl_FragColor = vec4(texture2D(tex, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0); return; } // no dropout lines: they are part of the effect
     // dropout lines and the worn tape start are worked out on the CPU (see dlUpdate)
     vec2 c = uv - 0.5;
     // tube shape: a spherical face curves both ways (barrel distortion on all four edges); a Trinitron-style
@@ -1971,6 +2004,7 @@ TCL.add('open', 'page opened');
     }
     // Memory: the plate is a dented sheet of silvered metal; its relief (drifting very slowly, like something
     // settling) bends the picture seen in it, more where the decay has grown
+    if (orig > 1.5) { gl_FragColor = vec4(texture2D(tex, t).rgb * edge, 1.0); return; }   // the untouched picture for the dial: bent like the look, nothing else
     vec2 tm0 = t;
     if (memOn > 0.5) {
       vec2 e5 = vec2(5.0 * res.y / res.x, 5.0) / 640.0;
@@ -5076,7 +5110,7 @@ TCL.add('open', 'page opened');
   }
 
   // ---------- Sizing ----------
-  let hasVideo = false, imgSrc = null, imgDirty = false, showOrig = false;
+  let hasVideo = false, imgSrc = null, imgDirty = false, showOrig = false; var srcOn = false;
   function setCanvasSize(){
     let w, h;
     if (hasVideo) { w = video.videoWidth; h = video.videoHeight; } else if (imgSrc) { w = imgSrc.naturalWidth; h = imgSrc.naturalHeight; } else { w = 960; h = 720; }
@@ -5092,7 +5126,6 @@ TCL.add('open', 'page opened');
     // performance mode: a lighter preview while playing; exports and saved images always use the full size
     if (perfScale < 1 && !fullRes && !recording) { w = Math.round(w * perfScale / 2) * 2; h = Math.round(h * perfScale / 2) * 2; }
     canvas.width = w; canvas.height = h;
-    requestAnimationFrame(() => { try { placeSplit(); } catch (e) {} });
     sizeAcc(w, h); imgDirty = true; lastSrcTime = -1; // re-read the current frame (a paused clip went black after a size change)
     gl.viewport(0, 0, w, h);
   }
@@ -5744,17 +5777,22 @@ TCL.add('open', 'page opened');
     gl.uniform1f(U.time, ((now - t0) / 1000) % 600);   // wraps every 10 minutes, so values in the shader stay small
     gl.uniform1f(U.vt, hasVideo ? (vf ? vf.t : video.currentTime) : 100);
     dlUpdate(P, (now - t0) / 1000, hasVideo ? (vf ? vf.t : video.currentTime) : 100, hasVideo && isFinite(video.duration) ? video.duration : 0); // clip time, for the worn start of a tape (photos: none)
-    UN.forEach(k => gl.uniform1f(U[k], P[k]));
+    UN.forEach(k => gl.uniform1f(U[k], P.lev < .999 && !showOrig && LEV_BEND.has(k) ? P[k] * P.lev : P[k]));
     if ((P.vcut || 0) > 0 && !showOrig && cutAge < 40) gl.uniform1f(U.tracking, (P.tracking || 0) + P.vcut * 0.6 * Math.exp(-cutAge / 5));   // Cut settle
     if (PRT.tex) { gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, PRT.tex); gl.uniform1i(U.prtLut, 8); gl.activeTexture(gl.TEXTURE0); }
     gl.uniform1f(U.orig, showOrig ? 1 : 0);
-    gl.uniform1f(U.splitX, splitOn && !recording && !exporting ? splitPos : -1);
+    gl.uniform1f(U.splitX, -1);
     gl.uniform1f(U.lite, lite && !recording && !exporting ? 1 : 0); gl.uniform2f(U.gk, GK[0], GK[1]);
     if (actx) updateAudio();
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, avg[avgCur].t); gl.uniform1i(U.avgTex, 3);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, avgS[avgSCur].t); gl.uniform1i(U.avgSTex, 4);
     memUniforms(now);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (P.lev < .999 && !showOrig && (hasVideo || imgSrc)) {   // the untouched clip laid over the finished picture, as thick as the dial says
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1f(U.orig, 2); gl.uniform1f(U.splitX, -1);
+      gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 - P.lev); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+    }
     if (hasVideo) updateTime();
   }
   // Memory's uniforms: the age of the shot, the voice level (analyser while playing, the worked-out level in a fast
@@ -5827,7 +5865,7 @@ TCL.add('open', 'page opened');
       setCanvasSize();
       ['play','seek','mute'].forEach(id => $(id).disabled = true);
       $('fpsBox').hidden = true;
-      $('export').disabled = false; $('exportLbl').textContent = batch ? `Save ${batch.length} images` : 'Save image';
+      $('export').disabled = $('srcK').disabled = false; $('exportLbl').textContent = batch ? `Save ${batch.length} images` : 'Save image';
       showTrim();
       if (batch) photoUI(); else segSet($('time'), '00:01 / 00:01', 'time', 16); // one photo: photo 1 of 1
       expNote(batch ? 'many' : 'photo');
@@ -5849,7 +5887,7 @@ TCL.add('open', 'page opened');
       return;
     }
     hasVideo = true; crop.z = 1; crop.cx = crop.cy = 0.5; cropChanged(false); setCanvasSize(); expNote('clip');
-    ['play','seek','export','mute'].forEach(id => $(id).disabled = false);
+    ['play','seek','export','mute','srcK'].forEach(id => $(id).disabled = false);
     trimA = 0; trimB = null; posT = null; showTrim(); primeAvg = true; $('fpsBox').hidden = false;
     perfLevel = 0; perfScale = 1; lite = 0; perfBad = 0;
     status(`${fileName}: ${video.videoWidth}×${video.videoHeight}, ${fmt(video.duration)}`);
@@ -5930,6 +5968,7 @@ TCL.add('open', 'page opened');
   function handleFiles(list){
     const fsl = [...(list || [])], imgs = fsl.filter(f => f.type.startsWith('image'));
     if (recording || exporting || !fsl.length) return;
+    srcSet(false);
     releaseResult(); resultBlob = null;
     bIdx = 0;
     if (imgs.length > 1) { batch = imgs; loadImage(imgs[0]); }
@@ -5940,20 +5979,12 @@ TCL.add('open', 'page opened');
   ['dragenter','dragover'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('on'); }));
   ['dragleave','drop'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('on'); }));
   stage.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
-  // hold the screen to see the original
-  // (or, with Split on, drag across it to move the before/after divider: original on the left)
-  let splitOn = false, splitPos = 0.5, exporting = false, dragging = false;
-  function placeSplit(){
-    const line = $('splitLine'); line.hidden = !splitOn; stage.classList.toggle('splitting', splitOn);
-    if (!splitOn) return;
-    const cr = canvas.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    line.style.left = (cr.left - sr.left + splitPos * cr.width) + 'px';
-    line.style.top = (cr.top - sr.top) + 'px'; line.style.height = cr.height + 'px';
-  }
-  function splitFrom(e){ const cr = canvas.getBoundingClientRect(); splitPos = Math.min(1, Math.max(0, (e.clientX - cr.left) / cr.width)); placeSplit(); }
-  $('splitK').onclick = () => { splitOn = !splitOn; $('splitK').classList.toggle('on', splitOn); placeSplit(); };
-  window.addEventListener('resize', placeSplit);
-  const endCmp = () => { showOrig = false; dragging = false; stage.classList.remove('orig'); };
+  // hold the picture to see your own clip; with Source lit it is the other way round
+  let exporting = false;
+  // Source: your own clip or the look, in picture and sound. It goes out by itself when you change something, so that you see the change
+  function srcSet(on){ if (!!srcOn === on) return; srcOn = on; showOrig = on; stage.classList.toggle('orig', on); $('srcK').classList.toggle('on', on); $('srcK').setAttribute('aria-pressed', String(on)); }
+  $('srcK').onclick = () => { if (!recording && !exporting) srcSet(!srcOn); };
+  const endCmp = () => { showOrig = !!srcOn; stage.classList.toggle('orig', showOrig); };
   // crop adjusting: drag moves the picture inside the frame, two fingers pinch to zoom, the wheel zooms
   const cpts = new Map(); let pinch0 = 0, pinchZ = 1;
   stage.addEventListener('pointerdown', e => {
@@ -5976,10 +6007,8 @@ TCL.add('open', 'page opened');
   stage.addEventListener('pointerdown', e => {
     if (cropAdj) return;
     if (e.target.closest('button') || recording || exporting) return;
-    if (splitOn) { dragging = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} splitFrom(e); return; }
-    showOrig = true; stage.classList.add('orig');
+    showOrig = !srcOn; stage.classList.toggle('orig', showOrig);
   });
-  stage.addEventListener('pointermove', e => { if (dragging && !cropAdj) splitFrom(e); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => stage.addEventListener(ev, endCmp));
   stage.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -6410,7 +6439,7 @@ TCL.add('open', 'page opened');
   function saveStill(){
     // render once at full size, without the before/after divider, then capture
     releaseResult();
-    exporting = true; if (perfScale < 1) { fullRes = true; setCanvasSize(); } try { draw(); } catch (e) {}
+    srcSet(false); exporting = true; if (perfScale < 1) { fullRes = true; setCanvasSize(); } try { draw(); } catch (e) {}
     canvas.toBlob(blob => {
       if (!blob) { status('Could not render the image.'); return; }
       resultBlob = blob; resultExt = 'png';
@@ -6468,7 +6497,7 @@ TCL.add('open', 'page opened');
     const list = batch.slice(), files = [], used = {}, shots = [];
     let first = null;
     releaseResult();
-    setBusy(true); exporting = true; fullRes = true;
+    srcSet(false); setBusy(true); exporting = true; fullRes = true;
     try {
       for (let i = 0; i < list.length; i++) {
         status(`Rendering ${i + 1} of ${list.length}…`);
@@ -6615,7 +6644,7 @@ TCL.add('open', 'page opened');
       setCanvasSize(); accFresh = true; lastSrcTime = -1; setBusy(false); showTrim(); GK = [1, 1];
     };
     video.pause();
-    recording = true; exporting = true; fullRes = true; setCanvasSize();
+    srcSet(false); recording = true; exporting = true; fullRes = true; setCanvasSize();
     // phones: 1080p at most, so every effect still fits in the graphics memory
     if (matchMedia('(pointer: coarse)').matches && Math.min(canvas.width, canvas.height) > 1080) {
       const k = 1080 / Math.min(canvas.width, canvas.height);
@@ -6811,7 +6840,7 @@ TCL.add('open', 'page opened');
       lastInfo = 'recorded in real time' + (wcWhy ? ' (fast export: ' + wcWhy + ')' : '') + ' · ' + $('saveNote').textContent;
       status('Done (recorded in real time' + (wcWhy ? '; fast export: ' + wcWhy : '') + '). Preview below, then save.');
     };
-    recording = true; setBusy(true);
+    srcSet(false); recording = true; setBusy(true);
     status('Recording… keep this tab open and visible.');
     recorder.start(1000); recT0 = performance.now();
     video.play().catch(err => { status('Playback was blocked: ' + err.message); recorder.stop(); });
